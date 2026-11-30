@@ -1,0 +1,21 @@
+status: provisional
+
+workload:
+  model: qwen3-8b
+  gpu: NVIDIA A10G
+  input_tokens: 256
+  output_tokens: 128
+
+objectives:
+  ttft_p95_ms: 1000
+  tpot_p95_ms: 100
+  e2e_p95_ms: 15000
+  success_rate_percent: 99
+
+safety:
+  unexpected_cuda_oom: 0
+  unexpected_pod_restarts: 0
+
+analysis:
+  throughput_gain_threshold_percent: 10
+  minimum_exploratory_requests: 100

@@ -1,0 +1,23 @@
+nodeSelector:
+  nodepool: gpu
+
+affinity: null
+
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+failOnInitError: true
+
+gfd:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

@@ -1,0 +1,102 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inference-production-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: inference.performance.rules
+    interval: 15s
+    rules:
+    - alert: InferenceHighTTFT
+      expr: "(\n  histogram_quantile(\n    0.95,\n    sum by (le) (\n      rate(vllm:time_to_first_token_seconds_bucket{namespace=\"\
+        inference\"}[5m])\n    )\n  ) > 1\n)\nand\n(\n  sum(increase(vllm:time_to_first_token_seconds_count{namespace=\"\
+        inference\"}[5m])) >= 20\n)\n"
+      for: 3m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: High inference time to first token
+        description: p95 TTFT is {{ $value }} seconds. Investigate queueing and prefill
+          performance.
+        runbook: runbooks/inference-latency-incident.md
+    - alert: InferenceCriticalTTFT
+      expr: "(\n  histogram_quantile(\n    0.95,\n    sum by (le) (\n      rate(vllm:time_to_first_token_seconds_bucket{namespace=\"\
+        inference\"}[5m])\n    )\n  ) > 3\n)\nand\n(\n  sum(increase(vllm:time_to_first_token_seconds_count{namespace=\"\
+        inference\"}[5m])) >= 20\n)\n"
+      for: 2m
+      labels:
+        severity: critical
+        component: inference
+      annotations:
+        summary: Critical inference TTFT degradation
+        description: p95 TTFT is {{ $value }} seconds. Investigate inference capacity
+          immediately.
+        runbook: runbooks/inference-latency-incident.md
+    - alert: InferenceHighTPOT
+      expr: "(\n  histogram_quantile(\n    0.95,\n    sum by (le) (\n      rate(vllm:request_time_per_output_token_seconds_bucket{namespace=\"\
+        inference\"}[5m])\n    )\n  ) > 0.1\n)\nand\n(\n  sum(increase(vllm:request_time_per_output_token_seconds_count{namespace=\"\
+        inference\"}[5m])) >= 20\n)\n"
+      for: 3m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: Slow inference token generation
+        description: p95 TPOT is {{ $value }} seconds. Investigate decode performance
+          and GPU contention.
+        runbook: runbooks/inference-latency-incident.md
+    - alert: InferenceHighE2ELatency
+      expr: "(\n  histogram_quantile(\n    0.95,\n    sum by (le) (\n      rate(vllm:e2e_request_latency_seconds_bucket{namespace=\"\
+        inference\"}[5m])\n    )\n  ) > 15\n)\nand\n(\n  sum(increase(vllm:e2e_request_latency_seconds_count{namespace=\"\
+        inference\"}[5m])) >= 20\n)\n"
+      for: 3m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: High end-to-end inference latency
+        description: p95 request latency is {{ $value }} seconds. Investigate queue,
+          prefill and decode latency.
+        runbook: runbooks/inference-latency-incident.md
+    - alert: InferenceAdmissionRejections
+      expr: "sum(\n  increase(vllm:admission_rejections_total{namespace=\"inference\"\
+        }[5m])\n) > 0\n"
+      for: 1m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: Inference requests rejected
+        description: vLLM has reported admission rejections. Investigate rejection
+          reasons and capacity.
+        runbook: runbooks/engine-saturation-incident.md
+    - alert: InferenceMetricsUnavailable
+      expr: 'up{namespace="inference",job="monitoring/vllm-metrics"} == 0
+
+        '
+      for: 2m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: vLLM metrics scrape failure
+        description: Prometheus cannot scrape inference target {{ $labels.instance
+          }}.
+        runbook: runbooks/observability-incident.md
+    - alert: InferenceHighP99Latency
+      expr: "(\n  histogram_quantile(\n    0.99,\n    sum by (le) (\n      rate(vllm:e2e_request_latency_seconds_bucket{\n\
+        \        namespace=\"inference\"\n      }[5m])\n    )\n  ) > 30\n)\nand\n\
+        (\n  sum(increase(\n    vllm:e2e_request_latency_seconds_count{\n      namespace=\"\
+        inference\"\n    }[5m]\n  )) >= 100\n)"
+      for: 2m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: High inference p99 latency
+        description: p99 request latency exceeds 30 seconds.
+        runbook: runbooks/inference-latency-incident.md

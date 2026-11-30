@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pagerduty-lifecycle-test
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: lab.notification.test
+      interval: 15s
+      rules:
+        - alert: AIInfraPagerDutyLifecycleTest
+          expr: vector(1) == 1
+          for: 30s
+          labels:
+            severity: critical
+            component: notification-test
+            environment: lab
+            namespace: monitoring
+          annotations:
+            summary: "[LAB TEST] Critical notification lifecycle"
+            description: "Synthetic alert for validating PagerDuty delivery and automatic resolution. No actual infrastructure failure."

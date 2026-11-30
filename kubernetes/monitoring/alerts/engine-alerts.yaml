@@ -1,0 +1,68 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inference-engine-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: inference.engine.rules
+    interval: 15s
+    rules:
+    - alert: InferenceQueuePressure
+      expr: sum(vllm:num_requests_waiting{namespace="inference"}) > 4
+      for: 2m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: Inference queue pressure
+        description: 'Waiting requests: {{ $value }}. Investigate capacity and TTFT.'
+        runbook: runbooks/engine-saturation-incident.md
+    - alert: InferenceQueueSaturation
+      expr: sum(vllm:num_requests_waiting{namespace="inference"}) > 16
+      for: 2m
+      labels:
+        severity: critical
+        component: inference
+      annotations:
+        summary: Inference queue saturated
+        description: 'Waiting requests: {{ $value }}. Investigate scaling and admission
+          control.'
+        runbook: runbooks/engine-saturation-incident.md
+    - alert: InferenceHighKVCacheUsage
+      expr: vllm:kv_cache_usage_perc{namespace="inference"} > 0.85
+      for: 3m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: High KV cache occupancy
+        description: 'KV cache occupancy ratio: {{ $value }}. Investigate context
+          length and concurrency.'
+        runbook: runbooks/engine-saturation-incident.md
+    - alert: InferenceCriticalKVCacheUsage
+      expr: "(vllm:kv_cache_usage_perc{namespace=\"inference\"} > 0.95)\n        and\
+        \ on(namespace, pod)\n        (sum by(namespace, pod) (\n          vllm:num_requests_waiting{namespace=\"\
+        inference\"}\n        ) > 0)"
+      for: 2m
+      labels:
+        severity: critical
+        component: inference
+      annotations:
+        summary: Critical KV cache pressure
+        description: 'KV cache occupancy ratio: {{ $value }} with waiting requests.'
+        runbook: runbooks/engine-saturation-incident.md
+    - alert: InferenceFrequentPreemptions
+      expr: "sum by(namespace, pod) (\n          increase(vllm:num_preemptions_total{namespace=\"\
+        inference\"}[5m])\n        ) > 5"
+      for: 1m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: Frequent inference preemptions
+        description: 'Preemptions in five minutes: {{ $value }}. Investigate KV cache
+          pressure.'
+        runbook: runbooks/engine-saturation-incident.md

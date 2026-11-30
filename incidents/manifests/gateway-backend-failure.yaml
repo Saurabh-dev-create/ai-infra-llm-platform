@@ -1,0 +1,23 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: inc010-diagnostic-route
+  namespace: inference
+  labels:
+    ai-infra-lab/incident: inc-010
+spec:
+  parentRefs:
+  - name: inference-gateway
+    namespace: envoy-gateway-system
+    sectionName: http
+  hostnames:
+  - inc010.inference.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /v1
+    backendRefs:
+    - name: missing-inc010-backend
+      port: 8000
+      weight: 1

@@ -1,0 +1,32 @@
+# Waiting inference requests
+sum(vllm:num_requests_waiting{namespace="inference"})
+
+# Running inference requests
+sum(vllm:num_requests_running{namespace="inference"})
+
+# Maximum KV cache utilization
+max(vllm:kv_cache_usage_perc{namespace="inference"})
+
+# HPA desired replicas
+kube_horizontalpodautoscaler_status_desired_replicas{namespace="inference"}
+
+# HPA current replicas
+kube_horizontalpodautoscaler_status_current_replicas{namespace="inference"}
+
+# Ready deployment replicas
+kube_deployment_status_replicas_available{namespace="inference"}
+
+# Pending inference pods
+sum(kube_pod_status_phase{namespace="inference",phase="Pending"})
+
+# Allocatable GPUs
+sum(kube_node_status_allocatable{resource="nvidia_com_gpu"})
+
+# TTFT p95
+histogram_quantile(0.95,sum by(le)(rate(vllm:time_to_first_token_seconds_bucket{namespace="inference"}[5m])))
+
+# End-to-end latency p95
+histogram_quantile(0.95,sum by(le)(rate(vllm:e2e_request_latency_seconds_bucket{namespace="inference"}[5m])))
+
+# Admission rejections
+sum(increase(vllm:admission_rejections_total{namespace="inference"}[5m]))

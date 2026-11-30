@@ -1,0 +1,63 @@
+crds:
+  enabled: true
+  keep: true
+
+replicaCount: 1
+
+nodeSelector:
+  kubernetes.io/os: linux
+  nodepool: cpu
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+webhook:
+  replicaCount: 1
+
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+cainjector:
+  enabled: true
+  replicaCount: 1
+
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+startupapicheck:
+  enabled: true
+
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

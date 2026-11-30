@@ -1,0 +1,31 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gpu-telemetry-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: gpu.telemetry.alerts
+      rules:
+        - alert: GPUXIDTelemetryUnavailable
+          expr: |
+            group by (UUID) (
+              DCGM_FI_DEV_FB_CAPACITY_BYTES
+            )
+            unless on (UUID)
+            group by (UUID) (
+              DCGM_FI_DEV_XID_ERROR
+            )
+          for: 5m
+          labels:
+            severity: warning
+            component: gpu
+          annotations:
+            summary: GPU XID telemetry unavailable
+            description: >-
+              GPU {{ $labels.UUID }} is reporting memory
+              capacity but not XID telemetry.
+              XID-based hardware fault detection is unavailable.
+            runbook: runbooks/gpu-hardware-incident.md

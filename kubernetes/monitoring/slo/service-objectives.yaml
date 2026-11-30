@@ -1,0 +1,45 @@
+service: llm-inference-platform
+environment: lab
+model: qwen3-8b
+
+status: provisional
+measurement_window: 30d
+
+objectives:
+
+  availability:
+    target: 0.999
+    error_budget: 0.001
+    source: gateway
+    implementation_status: pending_gateway_validation
+
+  ttft:
+    target: 0.95
+    error_budget: 0.05
+    threshold_seconds: 1
+    metric: vllm:time_to_first_token_seconds
+
+  tpot:
+    target: 0.95
+    error_budget: 0.05
+    threshold_seconds: 0.1
+    metric: vllm:request_time_per_output_token_seconds
+
+  end_to_end_latency:
+    target: 0.95
+    error_budget: 0.05
+    threshold_seconds: 15
+    metric: vllm:e2e_request_latency_seconds
+
+burn_rate:
+  fast:
+    severity: critical
+    threshold: 14.4
+    long_window: 1h
+    short_window: 5m
+
+  slow:
+    severity: warning
+    threshold: 6
+    long_window: 6h
+    short_window: 30m

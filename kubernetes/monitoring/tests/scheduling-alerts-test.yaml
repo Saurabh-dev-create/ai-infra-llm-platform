@@ -1,0 +1,58 @@
+rule_files:
+- /tmp/workload-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Healthy pod
+  interval: 15s
+  input_series:
+  - series: kube_pod_status_phase{namespace="inference",pod="vllm-qwen3-test",phase="Pending"}
+    values: 0+0x24
+  - series: kube_pod_status_scheduled{namespace="inference",pod="vllm-qwen3-test",condition="false"}
+    values: 0+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: InferencePodUnschedulable
+    exp_alerts: []
+- name: Unschedulable pod
+  interval: 15s
+  input_series:
+  - series: kube_pod_status_phase{namespace="inference",pod="vllm-qwen3-test",phase="Pending"}
+    values: 1+0x24
+  - series: kube_pod_status_scheduled{namespace="inference",pod="vllm-qwen3-test",condition="false"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: InferencePodUnschedulable
+    exp_alerts:
+    - exp_labels:
+        namespace: inference
+        pod: vllm-qwen3-test
+        condition: 'false'
+        severity: warning
+        component: inference
+      exp_annotations:
+        summary: Inference pod cannot be scheduled
+        description: Inference pod remains unscheduled for two minutes.
+        runbook: runbooks/gpu-scheduling-incident.md
+- name: Scheduled but Pending
+  interval: 15s
+  input_series:
+  - series: kube_pod_status_phase{namespace="inference",pod="vllm-qwen3-test",phase="Pending"}
+    values: 1+0x24
+  - series: kube_pod_status_scheduled{namespace="inference",pod="vllm-qwen3-test",condition="false"}
+    values: 0+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: InferencePodUnschedulable
+    exp_alerts: []
+- name: Temporary delay
+  interval: 15s
+  input_series:
+  - series: kube_pod_status_phase{namespace="inference",pod="vllm-qwen3-test",phase="Pending"}
+    values: 1+0x24
+  - series: kube_pod_status_scheduled{namespace="inference",pod="vllm-qwen3-test",condition="false"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: InferencePodUnschedulable
+    exp_alerts: []

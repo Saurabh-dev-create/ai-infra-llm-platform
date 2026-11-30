@@ -1,0 +1,85 @@
+incident_id: INC-007
+title: Inference queue saturation and overload protection
+category: inference-resilience
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: qwen3-8b
+  gpu_type: NVIDIA-A10G
+  replicas: 1
+  max_num_seqs: 4
+  max_model_len: 4096
+  autoscaling_enabled: false
+
+experiment:
+  workload_type: closed-loop
+  comparison:
+    - without_custom_overload_policy
+    - with_custom_overload_policy
+
+  stages:
+    - profile: configured_capacity
+      concurrency: 4
+      duration_seconds: 120
+
+    - profile: queue_pressure
+      concurrency: 8
+      duration_seconds: 180
+
+    - profile: high_saturation
+      concurrency: 16
+      duration_seconds: 300
+
+    - profile: burst_traffic
+      concurrency: 32
+      duration_seconds: 120
+
+    - profile: configured_capacity
+      concurrency: 4
+      duration_seconds: 120
+
+protection:
+  policy: kubernetes/gateway/overload-protection.yaml
+  max_parallel_requests: 4
+  max_pending_requests: 8
+  max_parallel_retries: 0
+  retries_per_request: 0
+  thresholds_provisional: true
+  global_queue_limit_guaranteed: false
+
+monitoring:
+  alerts:
+    - InferenceQueuePressure
+    - InferenceQueueSaturation
+    - InferenceHighTTFT
+    - InferenceHighP99Latency
+    - InferenceAdmissionRejections
+
+  measurements:
+    - successful_requests_per_second
+    - output_tokens_per_second
+    - ttft_p95
+    - e2e_p99
+    - waiting_requests
+    - http_429_count
+    - http_503_count
+    - timeout_count
+    - gateway_overflow_count
+
+acceptance:
+  verify_policy_accepted: true
+  verify_gateway_rejection_origin: true
+  compare_successful_request_latency: true
+  compare_successful_throughput: true
+  verify_recovery_after_load_reduction: true
+  unexpected_cuda_oom_allowed: false
+  unexpected_restarts_allowed: false
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  maximum_concurrency: 32
+  maximum_gpu_nodes: 1
+  gpu_shutdown_after_session: true

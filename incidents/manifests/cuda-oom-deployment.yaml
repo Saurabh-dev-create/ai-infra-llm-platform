@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-qwen3
+  namespace: inference
+  labels:
+    app: vllm-qwen3
+    app.kubernetes.io/part-of: ai-infra-platform
+  annotations:
+    ai-infra-lab/incident: cuda-oom-precision-regression
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vllm-qwen3
+  template:
+    metadata:
+      labels:
+        app: vllm-qwen3
+        monitoring.ai-infra/engine: vllm
+    spec:
+      nodeSelector:
+        nodepool: gpu
+      tolerations:
+      - key: nvidia.com/gpu
+        operator: Equal
+        value: 'true'
+        effect: NoSchedule
+      terminationGracePeriodSeconds: 120
+      containers:
+      - name: vllm
+        image: vllm/vllm-openai:v0.34.0@sha256:cf5b2fdd087eb4f6d261736967cc5cde974bd22ff4df50365f8fa419b6b4c484
+        imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: model-config
+        env:
+        - name: VLLM_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: vllm-api-secret
+              key: api-key
+        args:
+        - --model
+        - $(MODEL_ID)
+        - --revision
+        - $(MODEL_REVISION)
+        - --served-model-name
+        - $(SERVED_MODEL_NAME)
+        - --dtype
+        - float32
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8000'
+        - --max-model-len
+        - '4096'
+        - --max-num-seqs
+        - '4'
+        - --max-num-batched-tokens
+        - '4096'
+        - --gpu-memory-utilization
+        - '0.90'
+        - --tensor-parallel-size
+        - '1'
+        - --kv-cache-dtype
+        - auto
+        - --enable-chunked-prefill
+        ports:
+        - name: http
+          containerPort: 8000
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 180
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 5
+        resources:
+          requests:
+            cpu: '2'
+            memory: 8Gi
+            nvidia.com/gpu: 1
+          limits:
+            cpu: '3'
+            memory: 12Gi
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - name: model-cache
+          mountPath: /model-cache
+        - name: shared-memory
+          mountPath: /dev/shm
+      volumes:
+      - name: model-cache
+        persistentVolumeClaim:
+          claimName: llm-model-cache
+      - name: shared-memory
+        emptyDir:
+          medium: Memory
+          sizeLimit: 2Gi

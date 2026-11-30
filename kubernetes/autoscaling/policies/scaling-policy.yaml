@@ -1,0 +1,52 @@
+environment: lab
+status: provisional
+
+workload:
+  model: qwen3-8b
+  namespace: inference
+  gpu_per_replica: 1
+  max_concurrent_sequences_per_replica: 4
+
+pod_autoscaling:
+  controller: keda
+  min_active_replicas: 1
+  max_active_replicas: 2
+  polling_interval_seconds: 15
+
+  scaling_signal:
+    source: prometheus
+    metric: vllm:num_requests_waiting
+    query: 'sum(vllm:num_requests_waiting{namespace="inference"})'
+    target_type: AverageValue
+    target_waiting_requests_per_replica: 4
+
+  behavior:
+    scale_up_stabilization_seconds: 0
+    scale_down_stabilization_seconds: 300
+
+node_autoscaling:
+  controller: karpenter
+  instance_type: g5.xlarge
+  gpu_type: NVIDIA-A10G
+  capacity_type: on-demand
+  planned_max_gpu_nodes: 2
+  planned_max_gpus: 2
+  consolidation_policy: WhenEmpty
+  consolidate_after_seconds: 120
+
+capacity_exhaustion:
+  bounded_queue_required: true
+  admission_control_required: true
+  unbounded_retries_allowed: false
+
+session_lifecycle:
+  automatic_scale_from_zero: false
+  manual_activation_required: true
+  gpu_nodes_between_sessions: 0
+  disable_autoscaling_before_shutdown: true
+
+safety:
+  competing_pod_autoscalers_allowed: false
+  shared_single_rwo_cache_allowed: false
+  live_benchmark_required: true
+  gpu_provisioning_approval_required: true

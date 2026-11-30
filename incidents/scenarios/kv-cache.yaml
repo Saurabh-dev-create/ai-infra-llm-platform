@@ -1,0 +1,70 @@
+incident_id: INC-003
+title: KV cache pressure under long-context inference
+category: gpu-memory-performance
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: Qwen/Qwen3-8B
+  gpu: NVIDIA A10G
+  dtype: bfloat16
+  replicas: 1
+  max_num_seqs: 4
+  max_model_len: 4096
+  kv_bytes_per_token: 147456
+
+failure_injection:
+  mechanism: increased-context-length
+  configuration_change: false
+  autoscaling_enabled: false
+  concurrency: 4
+
+load_stages:
+  baseline:
+    profile: kv_context_256
+    duration_seconds: 180
+  moderate:
+    profile: kv_context_2048
+    duration_seconds: 180
+  incident:
+    profile: kv_context_3584
+    duration_seconds: 480
+  recovery:
+    profile: kv_context_256
+    duration_seconds: 180
+
+expected_symptoms:
+  - Increased KV cache occupancy
+  - Possible request preemptions
+  - Possible queue pressure
+  - Increased prefill latency
+  - Potential throughput degradation
+
+monitoring:
+  alerts:
+    - InferenceHighKVCacheUsage
+    - InferenceCriticalKVCacheUsage
+    - InferenceFrequentPreemptions
+
+recovery:
+  immediate: Reduce request context length
+  alternatives:
+    - Reduce concurrent sequences
+    - Apply context length limits
+    - Evaluate lower precision KV cache
+    - Increase available GPU capacity
+
+success_criteria:
+  - Measure actual prompt token lengths
+  - Measure available KV cache capacity
+  - Compare cache occupancy across stages
+  - Determine whether saturation actually occurs
+  - Correlate preemptions and latency
+  - Verify recovery after reducing context length
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  maximum_incident_load_seconds: 480
+  gpu_shutdown_after_session: true

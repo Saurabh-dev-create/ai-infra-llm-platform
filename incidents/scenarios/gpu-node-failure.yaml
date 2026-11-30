@@ -1,0 +1,65 @@
+incident_id: INC-006
+title: GPU node failure and inference recovery
+category: infrastructure-resilience
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  cluster: ai-infra-lab
+  region: ap-south-1
+  instance_type: g5.xlarge
+  capacity_type: ON_DEMAND
+  provisioning: eks-managed-node-group
+  desired_gpu_nodes: 1
+  inference_replicas: 1
+  gpu_per_node: 1
+  model_cache: llm-model-cache
+  storage_type: EBS
+  storage_access_mode: ReadWriteOnce
+
+failure_injection:
+  mechanism: controlled-ec2-instance-termination
+  target: verified-lab-gpu-instance
+  preserve_asg_desired_capacity: true
+  autoscaling_enabled: false
+  terminate_cpu_nodes: false
+  delete_pvc: false
+
+expected_symptoms:
+  - GPU node becomes unavailable
+  - Inference endpoint becomes unavailable
+  - ASG launches replacement instance
+  - Inference pod requires rescheduling
+
+monitoring:
+  alerts:
+    - GPUNodeNotReady
+    - InferenceDeploymentUnavailable
+    - InferencePodUnschedulable
+
+recovery:
+  verify_asg_replacement: true
+  verify_node_readiness: true
+  verify_gpu_allocatable: true
+  verify_ebs_zone_compatibility: true
+  verify_model_initialization: true
+  verify_authenticated_inference: true
+
+measurement:
+  timestamps:
+    - termination_initiated
+    - node_failure_detected
+    - inference_unavailable
+    - replacement_instance_launched
+    - replacement_node_ready
+    - gpu_allocatable
+    - model_initialized
+    - inference_recovered
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  maximum_instances_terminated: 1
+  recovery_observation_timeout_seconds: 1800
+  gpu_shutdown_after_session: true

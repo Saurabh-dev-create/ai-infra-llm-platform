@@ -1,0 +1,54 @@
+rule_files:
+  - /tmp/all-prometheus-rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'DCGM_FI_DEV_FB_CAPACITY_BYTES{UUID="GPU-test"}'
+        values: '24000000000+0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: GPUXIDTelemetryUnavailable
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: GPUXIDTelemetryUnavailable
+        exp_alerts:
+          - exp_labels:
+              UUID: GPU-test
+              severity: warning
+              component: gpu
+            exp_annotations:
+              summary: GPU XID telemetry unavailable
+              description: GPU GPU-test is reporting memory capacity but not XID telemetry. XID-based hardware fault detection is unavailable.
+              runbook: runbooks/gpu-hardware-incident.md
+
+  - interval: 1m
+    input_series:
+      - series: 'DCGM_FI_DEV_FB_CAPACITY_BYTES{UUID="GPU-test"}'
+        values: '24000000000+0x10'
+      - series: 'DCGM_FI_DEV_XID_ERROR{UUID="GPU-test"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: GPUXIDTelemetryUnavailable
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'DCGM_FI_DEV_FB_CAPACITY_BYTES{UUID="GPU-test"}'
+        values: '24000000000+0x10'
+      - series: 'DCGM_FI_DEV_XID_ERROR{UUID="GPU-test"}'
+        values: '31+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: GPUXIDTelemetryUnavailable
+        exp_alerts: []
+
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: GPUXIDTelemetryUnavailable
+        exp_alerts: []

@@ -1,0 +1,62 @@
+rule_files:
+- /tmp/inference-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Healthy latency
+  interval: 15s
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="10"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="30"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="60"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="+Inf"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+10x40
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: InferenceHighP99Latency
+    exp_alerts: []
+- name: Sustained high p99
+  interval: 15s
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="10"}
+    values: 0+9x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="30"}
+    values: 0+9x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="60"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="+Inf"}
+    values: 0+10x40
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+10x40
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: InferenceHighP99Latency
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        component: inference
+      exp_annotations:
+        summary: High inference p99 latency
+        description: p99 request latency exceeds 30 seconds.
+        runbook: runbooks/inference-latency-incident.md
+- name: Insufficient observations
+  interval: 15s
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="10"}
+    values: 0+0x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="30"}
+    values: 0+0x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="60"}
+    values: 0+1x40
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="+Inf"}
+    values: 0+1x40
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+1x40
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: InferenceHighP99Latency
+    exp_alerts: []

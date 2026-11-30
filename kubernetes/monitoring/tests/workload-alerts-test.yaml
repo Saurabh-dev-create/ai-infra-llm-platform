@@ -1,0 +1,85 @@
+rule_files:
+  - /tmp/workload-prometheus-rules.yaml
+
+evaluation_interval: 15s
+
+tests:
+  - name: Healthy inference deployment
+    interval: 15s
+    input_series:
+      - series: 'kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '1+0x20'
+      - series: 'kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: InferenceDeploymentUnavailable
+        exp_alerts: []
+
+  - name: Complete inference outage
+    interval: 15s
+    input_series:
+      - series: 'kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '1+0x20'
+      - series: 'kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: InferenceDeploymentUnavailable
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: InferenceDeploymentUnavailable
+        exp_alerts:
+          - exp_labels:
+              namespace: inference
+              deployment: vllm-qwen3
+              job: kube-state-metrics
+              severity: critical
+            exp_annotations:
+              summary: "Inference deployment unavailable"
+              description: "Deployment vllm-qwen3 has desired replicas but no available replicas."
+              runbook: runbooks/gpu-memory-oom.md
+
+  - name: Intentional GPU shutdown
+    interval: 15s
+    input_series:
+      - series: 'kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '0+0x20'
+      - series: 'kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: InferenceDeploymentUnavailable
+        exp_alerts: []
+
+  - name: Partial replica unavailability
+    interval: 15s
+    input_series:
+      - series: 'kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '2+0x20'
+      - series: 'kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3",job="kube-state-metrics"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: InferenceDeploymentUnavailable
+        exp_alerts: []
+
+  - name: Repeated inference container restarts
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="inference",pod="vllm-qwen3-test123",container="vllm",job="kube-state-metrics"}'
+        values: '0 0 1 1 2 2 3+0x14'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: InferenceContainerRestarting
+        exp_alerts:
+          - exp_labels:
+              namespace: inference
+              pod: vllm-qwen3-test123
+              container: vllm
+              job: kube-state-metrics
+              severity: warning
+            exp_annotations:
+              summary: "Inference container repeatedly restarting"
+              description: "Container vllm in pod vllm-qwen3-test123 has repeated restarts."
+              runbook: runbooks/gpu-memory-oom.md

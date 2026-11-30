@@ -1,0 +1,156 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inference-slo-burn-rate-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: inference-slo.alerts
+    interval: 1m
+    rules:
+    - alert: InferenceSLOTtftFastBurn
+      expr: '(ai_infra:sli_ttft:burn_rate_1h > 14.4)
+
+        and
+
+        (ai_infra:sli_ttft:burn_rate_5m > 14.4)
+
+        and
+
+        (ai_infra:sli_ttft:observations_1h >= 100)
+
+        and
+
+        (ai_infra:sli_ttft:observations_5m >= 20)'
+      for: 2m
+      labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: ttft
+      annotations:
+        summary: ttft SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+    - alert: InferenceSLOTtftSlowBurn
+      expr: '(ai_infra:sli_ttft:burn_rate_6h > 6)
+
+        and
+
+        (ai_infra:sli_ttft:burn_rate_30m > 6)
+
+        and
+
+        (ai_infra:sli_ttft:observations_6h >= 100)
+
+        and
+
+        (ai_infra:sli_ttft:observations_30m >= 20)'
+      for: 2m
+      labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: ttft
+      annotations:
+        summary: ttft SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+    - alert: InferenceSLOTpotFastBurn
+      expr: '(ai_infra:sli_tpot:burn_rate_1h > 14.4)
+
+        and
+
+        (ai_infra:sli_tpot:burn_rate_5m > 14.4)
+
+        and
+
+        (ai_infra:sli_tpot:observations_1h >= 100)
+
+        and
+
+        (ai_infra:sli_tpot:observations_5m >= 20)'
+      for: 2m
+      labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: tpot
+      annotations:
+        summary: tpot SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+    - alert: InferenceSLOTpotSlowBurn
+      expr: '(ai_infra:sli_tpot:burn_rate_6h > 6)
+
+        and
+
+        (ai_infra:sli_tpot:burn_rate_30m > 6)
+
+        and
+
+        (ai_infra:sli_tpot:observations_6h >= 100)
+
+        and
+
+        (ai_infra:sli_tpot:observations_30m >= 20)'
+      for: 2m
+      labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: tpot
+      annotations:
+        summary: tpot SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+    - alert: InferenceSLOEndToEndLatencyFastBurn
+      expr: '(ai_infra:sli_end_to_end_latency:burn_rate_1h > 14.4)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:burn_rate_5m > 14.4)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:observations_1h >= 100)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:observations_5m >= 20)'
+      for: 2m
+      labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: end_to_end_latency
+      annotations:
+        summary: end_to_end_latency SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+    - alert: InferenceSLOEndToEndLatencySlowBurn
+      expr: '(ai_infra:sli_end_to_end_latency:burn_rate_6h > 6)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:burn_rate_30m > 6)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:observations_6h >= 100)
+
+        and
+
+        (ai_infra:sli_end_to_end_latency:observations_30m >= 20)'
+      for: 2m
+      labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: end_to_end_latency
+      annotations:
+        summary: end_to_end_latency SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md

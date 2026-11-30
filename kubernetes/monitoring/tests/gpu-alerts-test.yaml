@@ -1,0 +1,66 @@
+rule_files:
+- /tmp/gpu-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Critical GPU temperature
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_GPU_TEMP_CELSIUS{UUID="GPU-test"}
+    values: 86+0x8
+  alert_rule_test:
+  - eval_time: 30s
+    alertname: GPUCriticalTemperature
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: GPUCriticalTemperature
+    exp_alerts:
+    - exp_labels:
+        UUID: GPU-test
+        severity: critical
+        component: gpu
+      exp_annotations:
+        summary: Critical GPU temperature
+        description: GPU GPU-test temperature is 86 Celsius. Investigate hardware
+          health.
+        runbook: runbooks/gpu-hardware-incident.md
+- name: Normal GPU temperature
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_GPU_TEMP_CELSIUS{UUID="GPU-test"}
+    values: 65+0x20
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: GPUCriticalTemperature
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: GPUHighTemperature
+    exp_alerts: []
+- name: DCGM exporter unavailable
+  interval: 15s
+  input_series:
+  - series: up{namespace="monitoring",job="dcgm-exporter",instance="10.0.0.10:9400"}
+    values: 0+0x12
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: DCGMExporterDown
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: DCGMExporterDown
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        job: dcgm-exporter
+        instance: 10.0.0.10:9400
+        severity: warning
+        component: gpu
+      exp_annotations:
+        summary: DCGM exporter scrape failure
+        description: Prometheus cannot scrape DCGM exporter at 10.0.0.10:9400.
+        runbook: runbooks/observability-incident.md
+- name: GPU scaled to zero
+  interval: 15s
+  input_series: []
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: DCGMExporterDown
+    exp_alerts: []

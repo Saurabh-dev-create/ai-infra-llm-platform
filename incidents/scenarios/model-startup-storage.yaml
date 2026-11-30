@@ -1,0 +1,52 @@
+incident_id: INC-009
+title: Model startup and storage dependency failure
+category: inference-reliability
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: Qwen/Qwen3-8B
+  precision: bfloat16
+  gpu_type: NVIDIA-A10G
+  replicas: 1
+  model_cache_pvc: llm-model-cache
+  model_cache_capacity: 50Gi
+  autoscaling_enabled: false
+
+scenarios:
+  - id: INC-009-A
+    failure: invalid-model-revision
+    manifest: incidents/manifests/model-revision-failure.yaml
+    expected_symptom: model-initialization-failure
+    maximum_fault_duration_seconds: 360
+
+  - id: INC-009-B
+    failure: missing-pvc-reference
+    manifest: incidents/manifests/model-storage-failure.yaml
+    expected_symptom: pod-unschedulable
+    maximum_fault_duration_seconds: 360
+
+monitoring:
+  alerts:
+    - InferenceContainerRestarting
+    - InferenceDeploymentUnavailable
+    - InferencePodUnschedulable
+    - InferenceReplicaShortfall
+
+recovery:
+  manifest: kubernetes/inference/vllm-deployment.yaml
+  verify_model_revision: true
+  verify_pvc_identity: true
+  verify_authenticated_inference: true
+  verify_alert_resolution: true
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  simultaneous_faults_allowed: false
+  delete_original_pvc: false
+  delete_ebs_volume: false
+  corrupt_model_cache: false
+  maximum_gpu_nodes: 1
+  gpu_shutdown_after_session: true

@@ -1,0 +1,84 @@
+rule_files:
+- /tmp/workload-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Healthy HPA
+  interval: 15s
+  input_series:
+  - series: kube_horizontalpodautoscaler_status_condition{namespace="inference",horizontalpodautoscaler="vllm-queue-hpa",condition="ScalingActive",status="false"}
+    values: 0+0x20
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: InferenceHPAScalingFailure
+    exp_alerts: []
+- name: Sustained HPA failure
+  interval: 15s
+  input_series:
+  - series: kube_horizontalpodautoscaler_status_condition{namespace="inference",horizontalpodautoscaler="vllm-queue-hpa",condition="ScalingActive",status="false"}
+    values: 1+0x20
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: InferenceHPAScalingFailure
+    exp_alerts:
+    - exp_labels:
+        namespace: inference
+        horizontalpodautoscaler: vllm-queue-hpa
+        condition: ScalingActive
+        status: 'false'
+        severity: warning
+        component: autoscaling
+      exp_annotations:
+        summary: Inference HPA scaling failure
+        description: HPA vllm-queue-hpa condition ScalingActive is false.
+        runbook: runbooks/autoscaling-failure.md
+- name: Temporary HPA failure
+  interval: 15s
+  input_series:
+  - series: kube_horizontalpodautoscaler_status_condition{namespace="inference",horizontalpodautoscaler="vllm-queue-hpa",condition="ScalingActive",status="false"}
+    values: 1+0x3 0+0x16
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: InferenceHPAScalingFailure
+    exp_alerts: []
+- name: Healthy replica capacity
+  interval: 15s
+  input_series:
+  - series: kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3"}
+    values: 2+0x28
+  - series: kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3"}
+    values: 2+0x28
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: InferenceReplicaShortfall
+    exp_alerts: []
+- name: Sustained replica shortfall
+  interval: 15s
+  input_series:
+  - series: kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3"}
+    values: 2+0x28
+  - series: kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3"}
+    values: 1+0x28
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: InferenceReplicaShortfall
+    exp_alerts:
+    - exp_labels:
+        namespace: inference
+        deployment: vllm-qwen3
+        severity: warning
+        component: autoscaling
+      exp_annotations:
+        summary: Inference replica capacity shortfall
+        description: Deployment vllm-qwen3 has 1 unavailable desired replicas.
+        runbook: runbooks/autoscaling-failure.md
+- name: Temporary replica shortfall
+  interval: 15s
+  input_series:
+  - series: kube_deployment_spec_replicas{namespace="inference",deployment="vllm-qwen3"}
+    values: 2+0x28
+  - series: kube_deployment_status_replicas_available{namespace="inference",deployment="vllm-qwen3"}
+    values: 1+0x7 2+0x20
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: InferenceReplicaShortfall
+    exp_alerts: []

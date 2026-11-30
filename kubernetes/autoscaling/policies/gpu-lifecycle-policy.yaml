@@ -1,0 +1,35 @@
+session:
+  manual_activation_required: true
+  automatic_activation_between_sessions: false
+  expected_gpu_nodes_between_sessions: 0
+
+capacity:
+  instance_type: g5.xlarge
+  maximum_planned_gpu_nodes: 2
+  maximum_planned_gpus: 2
+  managed_gpu_nodegroup_during_karpenter_testing: 0
+  capacity_type: on-demand
+
+consolidation:
+  policy: WhenEmpty
+  delay_seconds: 120
+  expire_after: Never
+
+shutdown:
+  stop_incoming_traffic: true
+  drain_active_requests: true
+  disable_autoscaling_first: true
+  stop_inference_workloads: true
+  remove_pending_gpu_validation_pods: true
+  wait_for_consolidation: true
+  remove_gpu_nodepool: true
+  verify_nodeclaims_removed: true
+  verify_managed_gpu_nodegroup_zero: true
+  verify_ec2_termination: true
+  verification_timeout_seconds: 900
+
+safety:
+  require_explicit_gpu_start_confirmation: true
+  allow_unattended_gpu_provisioning: false
+  allow_unrelated_resource_deletion: false
+  nodepool_limits_are_hard_cost_guarantees: false

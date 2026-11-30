@@ -1,0 +1,44 @@
+# GPU utilization percentage
+100 * DCGM_FI_DEV_GPU_UTIL_RATIO
+
+# GPU memory used in GiB
+DCGM_FI_DEV_FB_USED_BYTES / 1073741824
+
+# GPU memory utilization percentage
+100 * DCGM_FI_DEV_FB_USED_BYTES / DCGM_FI_DEV_FB_CAPACITY_BYTES
+
+# GPU temperature
+DCGM_FI_DEV_GPU_TEMP_CELSIUS
+
+# GPU power consumption
+DCGM_FI_DEV_BOARD_POWER_WATTS
+
+# KV cache utilization percentage
+100 * vllm:kv_cache_usage_perc
+
+# Running requests
+sum(vllm:num_requests_running)
+
+# Waiting requests
+sum(vllm:num_requests_waiting)
+
+# TTFT p95 in milliseconds
+1000 * histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))
+
+# TPOT p95 in milliseconds
+1000 * histogram_quantile(0.95, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket[5m])))
+
+# E2E latency p99 in milliseconds
+1000 * histogram_quantile(0.99, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket[5m])))
+
+# Generation tokens per second
+sum(rate(vllm:generation_tokens_total[5m]))
+
+# Prompt tokens per second
+sum(rate(vllm:prompt_tokens_total[5m]))
+
+# Request preemptions
+sum(increase(vllm:num_preemptions_total[5m]))
+
+# Queue latency p95 in milliseconds
+1000 * histogram_quantile(0.95, sum by (le) (rate(vllm:request_queue_time_seconds_bucket[5m])))

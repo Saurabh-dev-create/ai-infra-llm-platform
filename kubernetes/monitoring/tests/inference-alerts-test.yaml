@@ -1,0 +1,59 @@
+rule_files:
+- /tmp/all-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Inference admission rejections
+  interval: 15s
+  input_series:
+  - series: vllm:admission_rejections_total{namespace="inference"}
+    values: 0+1x40
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: InferenceAdmissionRejections
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        component: inference
+      exp_annotations:
+        summary: Inference requests rejected
+        description: vLLM has reported admission rejections. Investigate rejection
+          reasons and capacity.
+        runbook: runbooks/engine-saturation-incident.md
+- name: No admission rejections
+  interval: 15s
+  input_series:
+  - series: vllm:admission_rejections_total{namespace="inference"}
+    values: 0+0x40
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: InferenceAdmissionRejections
+    exp_alerts: []
+- name: Inference metrics unavailable
+  interval: 15s
+  input_series:
+  - series: up{namespace="inference",job="monitoring/vllm-metrics",instance="10.0.0.20:8000"}
+    values: 0+0x20
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: InferenceMetricsUnavailable
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: InferenceMetricsUnavailable
+    exp_alerts:
+    - exp_labels:
+        namespace: inference
+        job: monitoring/vllm-metrics
+        instance: 10.0.0.20:8000
+        severity: warning
+        component: inference
+      exp_annotations:
+        summary: vLLM metrics scrape failure
+        description: Prometheus cannot scrape inference target 10.0.0.20:8000.
+        runbook: runbooks/observability-incident.md
+- name: Inference scaled to zero
+  interval: 15s
+  input_series: []
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: InferenceMetricsUnavailable
+    exp_alerts: []

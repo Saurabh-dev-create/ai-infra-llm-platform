@@ -1,0 +1,56 @@
+incident_id: INC-008
+title: KEDA and Karpenter autoscaling failure
+category: infrastructure-resilience
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: qwen3-8b
+  gpu_type: NVIDIA-A10G
+  minimum_replicas: 1
+  maximum_replicas: 2
+  managed_gpu_nodes: 0
+  maximum_karpenter_gpu_nodes: 2
+
+scenarios:
+  - id: INC-008-A
+    component: KEDA
+    failure: invalid-promql-query
+    manifest: incidents/manifests/keda-metric-failure.yaml
+    rollback: kubernetes/autoscaling/vllm-scaledobject.yaml
+    fallback_preserved: true
+    maximum_fault_duration_seconds: 300
+
+  - id: INC-008-B
+    component: Karpenter
+    failure: nodepool-capacity-constraint
+    manifest: incidents/manifests/karpenter-capacity-failure.yaml
+    rollback: kubernetes/autoscaling/karpenter/nodepool.yaml
+    faulty_gpu_limit: 1
+    required_replicas: 2
+    maximum_fault_duration_seconds: 600
+
+monitoring:
+  alerts:
+    - InferenceHPAScalingFailure
+    - InferenceReplicaShortfall
+    - InferencePodUnschedulable
+    - InferenceQueuePressure
+    - InferenceQueueSaturation
+
+recovery:
+  verify_scaling_metric: true
+  verify_hpa_conditions: true
+  verify_nodeclaim_status: true
+  verify_gpu_allocatable: true
+  verify_authenticated_inference: true
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  modify_iam_permissions: false
+  exhaust_aws_quota: false
+  simultaneous_faults_allowed: false
+  maximum_planned_gpu_nodes: 2
+  gpu_shutdown_after_session: true

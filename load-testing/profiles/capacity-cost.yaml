@@ -1,0 +1,25 @@
+infrastructure:
+  region: ap-south-1
+  gpu_instance: g5.xlarge
+  gpu_type: NVIDIA A10G
+  gpu_per_instance: 1
+  model: qwen3-8b
+  precision: bfloat16
+
+pricing:
+  currency: USD
+  gpu_instance_hourly: null
+  cpu_nodes_hourly_total: null
+  eks_hourly: null
+  nat_hourly: null
+  storage_hourly: null
+  pricing_verified: false
+
+capacity:
+  target_load_fraction: 0.70
+  min_gpu_nodes: 0
+  max_gpu_nodes: 2
+  measured_output_tokens_per_second: null
+  measured_requests_per_second: null
+
+status: awaiting_live_benchmark

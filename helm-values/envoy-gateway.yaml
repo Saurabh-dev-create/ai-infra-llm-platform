@@ -1,0 +1,50 @@
+crds:
+  enabled: true
+
+deployment:
+  replicas: 1
+
+  envoyGateway:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1024Mi
+
+  pod:
+    nodeSelector:
+      kubernetes.io/os: linux
+      nodepool: cpu
+
+    tolerations: []
+
+service:
+  type: ClusterIP
+
+hpa:
+  enabled: false
+
+config:
+  envoyGateway:
+    gateway:
+      controllerName: gateway.envoyproxy.io/gatewayclass-controller
+    provider:
+      type: Kubernetes
+    logging:
+      level:
+        default: info
+
+certgen:
+  job:
+    nodeSelector:
+      kubernetes.io/os: linux
+      nodepool: cpu
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi

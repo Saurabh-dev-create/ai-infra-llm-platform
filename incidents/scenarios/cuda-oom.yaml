@@ -1,0 +1,56 @@
+incident_id: INC-001
+title: GPU memory failure after model precision regression
+category: gpu-memory
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: Qwen/Qwen3-8B
+  gpu: NVIDIA-A10G
+  gpu_memory_mib: 22888
+  dtype: bfloat16
+  max_model_len: 4096
+  max_num_seqs: 4
+  gpu_memory_utilization: 0.90
+
+failure_injection:
+  type: deployment-configuration-regression
+  parameter: dtype
+  original_value: bfloat16
+  faulty_value: float32
+  manifest: incidents/manifests/cuda-oom-deployment.yaml
+
+expected_symptoms:
+  - Model initialization failure
+  - Possible CUDA out-of-memory error
+  - Inference pod not ready
+  - Possible container restarts
+  - Inference endpoint unavailable
+
+diagnostics:
+  - Kubernetes pod status
+  - Kubernetes events
+  - Current and previous container logs
+  - GPU framebuffer memory metrics
+  - Container restart metrics
+  - Inference endpoint health
+
+recovery:
+  strategy: restore-known-good-deployment
+  manifest: kubernetes/inference/vllm-deployment.yaml
+
+success_criteria:
+  - Actual failure mechanism identified
+  - Healthy configuration restored
+  - Inference pod ready
+  - Inference smoke test successful
+  - Incident evidence captured
+
+safety:
+  explicit_approval_required: true
+  healthy_baseline_required: true
+  autoscaling_disabled_during_test: true
+  production_execution_allowed: false
+  max_fault_duration_seconds: 300
+  gpu_shutdown_after_session: true

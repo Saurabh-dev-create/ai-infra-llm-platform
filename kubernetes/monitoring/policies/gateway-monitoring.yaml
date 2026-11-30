@@ -1,0 +1,41 @@
+component: inference-gateway
+status: prepared
+live_validated: false
+
+synthetic_monitoring:
+  implementation: load-testing/gateway-diagnostics.py
+  execution_mode: manual
+  continuous_monitoring_enabled: false
+  authenticated_inference_required: true
+  compare_direct_and_gateway: true
+
+required_signals:
+  - gateway_request_count
+  - gateway_http_4xx
+  - gateway_http_5xx
+  - gateway_request_latency
+  - upstream_connection_failures
+  - upstream_request_timeouts
+  - upstream_pending_overflow
+  - healthy_backend_endpoints
+  - synthetic_inference_success
+
+provisional_objectives:
+  gateway_availability_percent: 99.9
+  gateway_5xx_warning_percent: 1
+  gateway_5xx_critical_percent: 5
+  evaluation_window: 5m
+  minimum_requests: 100
+
+implementation_requirements:
+  verify_actual_metric_names: true
+  verify_metric_labels: true
+  verify_prometheus_scrape_targets: true
+  distinguish_gateway_and_backend_errors: true
+  distinguish_overload_rejections: true
+  validate_alert_delivery: true
+
+security:
+  expose_metrics_publicly: false
+  log_api_keys: false
+  log_prompt_content: false

@@ -1,0 +1,101 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gpu-production-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: gpu.hardware.rules
+    interval: 15s
+    rules:
+    - alert: GPUHighMemoryUsage
+      expr: '100 * DCGM_FI_DEV_FB_USED_BYTES
+
+        / DCGM_FI_DEV_FB_CAPACITY_BYTES > 95
+
+        '
+      for: 5m
+      labels:
+        severity: warning
+        component: gpu
+      annotations:
+        summary: High GPU framebuffer memory usage
+        description: GPU {{ $labels.UUID }} memory usage is {{ $value }} percent.
+          Correlate with KV cache occupancy and inference failures.
+        runbook: runbooks/gpu-memory-oom.md
+    - alert: GPUHighTemperature
+      expr: 'DCGM_FI_DEV_GPU_TEMP_CELSIUS > 80
+
+        '
+      for: 3m
+      labels:
+        severity: warning
+        component: gpu
+      annotations:
+        summary: Elevated GPU temperature
+        description: GPU {{ $labels.UUID }} temperature is {{ $value }} Celsius.
+        runbook: runbooks/gpu-hardware-incident.md
+    - alert: GPUCriticalTemperature
+      expr: 'DCGM_FI_DEV_GPU_TEMP_CELSIUS > 85
+
+        '
+      for: 1m
+      labels:
+        severity: critical
+        component: gpu
+      annotations:
+        summary: Critical GPU temperature
+        description: GPU {{ $labels.UUID }} temperature is {{ $value }} Celsius. Investigate
+          hardware health.
+        runbook: runbooks/gpu-hardware-incident.md
+    - alert: GPUXIDError
+      expr: 'DCGM_FI_DEV_XID_ERROR > 0
+
+        '
+      for: 1m
+      labels:
+        severity: warning
+        component: gpu
+      annotations:
+        summary: NVIDIA XID error reported
+        description: GPU {{ $labels.UUID }} reports XID code {{ $value }}. Inspect
+          driver logs and determine error severity.
+        runbook: runbooks/gpu-hardware-incident.md
+    - alert: GPURowRemapFailure
+      expr: 'DCGM_FI_DEV_ROW_REMAP_FAILED == 1
+
+        '
+      for: 1m
+      labels:
+        severity: critical
+        component: gpu
+      annotations:
+        summary: GPU memory row remapping failure
+        description: GPU {{ $labels.UUID }} reports a row remapping failure.
+        runbook: runbooks/gpu-hardware-incident.md
+    - alert: GPUHighUtilization
+      expr: 'DCGM_FI_DEV_GPU_UTIL_RATIO > 0.95
+
+        '
+      for: 10m
+      labels:
+        severity: warning
+        component: gpu
+      annotations:
+        summary: Sustained high GPU utilization
+        description: GPU {{ $labels.UUID }} utilization remains above 95 percent.
+          Check latency, throughput and queue depth.
+        runbook: runbooks/gpu-hardware-incident.md
+    - alert: DCGMExporterDown
+      expr: up{namespace="monitoring",job="dcgm-exporter"} == 0
+      for: 2m
+      labels:
+        severity: warning
+        component: gpu
+      annotations:
+        summary: DCGM exporter scrape failure
+        description: Prometheus cannot scrape DCGM exporter at {{ $labels.instance
+          }}.
+        runbook: runbooks/observability-incident.md

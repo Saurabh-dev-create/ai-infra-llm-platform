@@ -1,0 +1,165 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: slo-overview-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+data:
+  slo-overview.json: "{\n  \"uid\": \"ai-infra-slo\",\n  \"title\": \"AI Infra - SLO\
+    \ and Error Budget\",\n  \"description\": \"Provisional engine latency objectives.\
+    \ 30-day compliance requires full metric retention. API availability SLI pending\
+    \ gateway validation.\",\n  \"tags\": [\n    \"ai-infra\",\n    \"slo\",\n   \
+    \ \"reliability\"\n  ],\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\"\
+    : \"1m\",\n  \"time\": {\n    \"from\": \"now-6h\",\n    \"to\": \"now\"\n  },\n\
+    \  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"TTFT - SLI Compliance\"\
+    ,\n      \"description\": \"Target: 95%. Requires full 30-day metric coverage.\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\":\
+    \ 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"\
+    unit\": \"percent\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"100\
+    \ * ai_infra:sli_ttft:good_ratio_30d\",\n          \"legendFormat\": \"Observed\
+    \ compliance\"\n        },\n        {\n          \"refId\": \"B\",\n         \
+    \ \"expr\": \"vector(95)\",\n          \"legendFormat\": \"SLO target\"\n    \
+    \    }\n      ]\n    },\n    {\n      \"id\": 2,\n      \"title\": \"TTFT - Error\
+    \ Budget Consumed\",\n      \"description\": \"Above 100% means the error budget\
+    \ is exceeded.\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n\
+    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n\
+    \        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n\
+    \          \"unit\": \"percent\",\n          \"custom\": {\n            \"thresholdsStyle\"\
+    : {\n              \"mode\": \"line\"\n            }\n          },\n         \
+    \ \"thresholds\": {\n            \"mode\": \"absolute\",\n            \"steps\"\
+    : [\n              {\n                \"color\": \"green\",\n                \"\
+    value\": null\n              },\n              {\n                \"color\": \"\
+    red\",\n                \"value\": 100\n              }\n            ]\n     \
+    \     }\n        },\n        \"overrides\": []\n      },\n      \"targets\": [\n\
+    \        {\n          \"refId\": \"A\",\n          \"expr\": \"100 * ai_infra:slo_ttft:budget_consumed_ratio\"\
+    ,\n          \"legendFormat\": \"Consumed\"\n        }\n      ]\n    },\n    {\n\
+    \      \"id\": 3,\n      \"title\": \"TTFT - Error Budget Remaining\",\n     \
+    \ \"description\": \"Negative values indicate an exceeded error budget.\",\n \
+    \     \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
+    \        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 8\n\
+    \      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"percent\"\n        },\n        \"overrides\": []\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"100 * ai_infra:slo_ttft:budget_remaining_ratio\"\
+    ,\n          \"legendFormat\": \"Remaining\"\n        }\n      ]\n    },\n   \
+    \ {\n      \"id\": 4,\n      \"title\": \"TTFT - Multi-window Burn Rate\",\n \
+    \     \"description\": \"Fast threshold: 14.4x. Slow threshold: 6x.\",\n     \
+    \ \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 8\n      },\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"none\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"targets\": [\n    \
+    \    {\n          \"refId\": \"A\",\n          \"expr\": \"ai_infra:sli_ttft:burn_rate_5m\"\
+    ,\n          \"legendFormat\": \"5m\"\n        },\n        {\n          \"refId\"\
+    : \"B\",\n          \"expr\": \"ai_infra:sli_ttft:burn_rate_30m\",\n         \
+    \ \"legendFormat\": \"30m\"\n        },\n        {\n          \"refId\": \"C\"\
+    ,\n          \"expr\": \"ai_infra:sli_ttft:burn_rate_1h\",\n          \"legendFormat\"\
+    : \"1h\"\n        },\n        {\n          \"refId\": \"D\",\n          \"expr\"\
+    : \"ai_infra:sli_ttft:burn_rate_6h\",\n          \"legendFormat\": \"6h\"\n  \
+    \      }\n      ]\n    },\n    {\n      \"id\": 5,\n      \"title\": \"TPOT -\
+    \ SLI Compliance\",\n      \"description\": \"Target: 95%. Requires full 30-day\
+    \ metric coverage.\",\n      \"type\": \"timeseries\",\n      \"datasource\":\
+    \ {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"\
+    x\": 0,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percent\"\n        },\n        \"overrides\": []\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n    \
+    \      \"expr\": \"100 * ai_infra:sli_tpot:good_ratio_30d\",\n          \"legendFormat\"\
+    : \"Observed compliance\"\n        },\n        {\n          \"refId\": \"B\",\n\
+    \          \"expr\": \"vector(95)\",\n          \"legendFormat\": \"SLO target\"\
+    \n        }\n      ]\n    },\n    {\n      \"id\": 6,\n      \"title\": \"TPOT\
+    \ - Error Budget Consumed\",\n      \"description\": \"Above 100% means the error\
+    \ budget is exceeded.\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"\
+    x\": 12,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percent\",\n          \"custom\": {\n            \"\
+    thresholdsStyle\": {\n              \"mode\": \"line\"\n            }\n      \
+    \    },\n          \"thresholds\": {\n            \"mode\": \"absolute\",\n  \
+    \          \"steps\": [\n              {\n                \"color\": \"green\"\
+    ,\n                \"value\": null\n              },\n              {\n      \
+    \          \"color\": \"red\",\n                \"value\": 100\n             \
+    \ }\n            ]\n          }\n        },\n        \"overrides\": []\n     \
+    \ },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n         \
+    \ \"expr\": \"100 * ai_infra:slo_tpot:budget_consumed_ratio\",\n          \"legendFormat\"\
+    : \"Consumed\"\n        }\n      ]\n    },\n    {\n      \"id\": 7,\n      \"\
+    title\": \"TPOT - Error Budget Remaining\",\n      \"description\": \"Negative\
+    \ values indicate an exceeded error budget.\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"\
+    w\": 12,\n        \"x\": 0,\n        \"y\": 24\n      },\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"percent\"\n        },\n  \
+    \      \"overrides\": []\n      },\n      \"targets\": [\n        {\n        \
+    \  \"refId\": \"A\",\n          \"expr\": \"100 * ai_infra:slo_tpot:budget_remaining_ratio\"\
+    ,\n          \"legendFormat\": \"Remaining\"\n        }\n      ]\n    },\n   \
+    \ {\n      \"id\": 8,\n      \"title\": \"TPOT - Multi-window Burn Rate\",\n \
+    \     \"description\": \"Fast threshold: 14.4x. Slow threshold: 6x.\",\n     \
+    \ \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 24\n      },\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"none\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"targets\": [\n    \
+    \    {\n          \"refId\": \"A\",\n          \"expr\": \"ai_infra:sli_tpot:burn_rate_5m\"\
+    ,\n          \"legendFormat\": \"5m\"\n        },\n        {\n          \"refId\"\
+    : \"B\",\n          \"expr\": \"ai_infra:sli_tpot:burn_rate_30m\",\n         \
+    \ \"legendFormat\": \"30m\"\n        },\n        {\n          \"refId\": \"C\"\
+    ,\n          \"expr\": \"ai_infra:sli_tpot:burn_rate_1h\",\n          \"legendFormat\"\
+    : \"1h\"\n        },\n        {\n          \"refId\": \"D\",\n          \"expr\"\
+    : \"ai_infra:sli_tpot:burn_rate_6h\",\n          \"legendFormat\": \"6h\"\n  \
+    \      }\n      ]\n    },\n    {\n      \"id\": 9,\n      \"title\": \"E2E Latency\
+    \ - SLI Compliance\",\n      \"description\": \"Target: 95%. Requires full 30-day\
+    \ metric coverage.\",\n      \"type\": \"timeseries\",\n      \"datasource\":\
+    \ {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"\
+    x\": 0,\n        \"y\": 32\n      },\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percent\"\n        },\n        \"overrides\": []\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n    \
+    \      \"expr\": \"100 * ai_infra:sli_end_to_end_latency:good_ratio_30d\",\n \
+    \         \"legendFormat\": \"Observed compliance\"\n        },\n        {\n \
+    \         \"refId\": \"B\",\n          \"expr\": \"vector(95)\",\n          \"\
+    legendFormat\": \"SLO target\"\n        }\n      ]\n    },\n    {\n      \"id\"\
+    : 10,\n      \"title\": \"E2E Latency - Error Budget Consumed\",\n      \"description\"\
+    : \"Above 100% means the error budget is exceeded.\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"\
+    w\": 12,\n        \"x\": 12,\n        \"y\": 32\n      },\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"percent\",\n          \"custom\"\
+    : {\n            \"thresholdsStyle\": {\n              \"mode\": \"line\"\n  \
+    \          }\n          },\n          \"thresholds\": {\n            \"mode\"\
+    : \"absolute\",\n            \"steps\": [\n              {\n                \"\
+    color\": \"green\",\n                \"value\": null\n              },\n     \
+    \         {\n                \"color\": \"red\",\n                \"value\": 100\n\
+    \              }\n            ]\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"100 * ai_infra:slo_end_to_end_latency:budget_consumed_ratio\"\
+    ,\n          \"legendFormat\": \"Consumed\"\n        }\n      ]\n    },\n    {\n\
+    \      \"id\": 11,\n      \"title\": \"E2E Latency - Error Budget Remaining\"\
+    ,\n      \"description\": \"Negative values indicate an exceeded error budget.\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\":\
+    \ 40\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"\
+    unit\": \"percent\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"100\
+    \ * ai_infra:slo_end_to_end_latency:budget_remaining_ratio\",\n          \"legendFormat\"\
+    : \"Remaining\"\n        }\n      ]\n    },\n    {\n      \"id\": 12,\n      \"\
+    title\": \"E2E Latency - Multi-window Burn Rate\",\n      \"description\": \"\
+    Fast threshold: 14.4x. Slow threshold: 6x.\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"\
+    w\": 12,\n        \"x\": 12,\n        \"y\": 40\n      },\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"none\"\n        },\n     \
+    \   \"overrides\": []\n      },\n      \"targets\": [\n        {\n          \"\
+    refId\": \"A\",\n          \"expr\": \"ai_infra:sli_end_to_end_latency:burn_rate_5m\"\
+    ,\n          \"legendFormat\": \"5m\"\n        },\n        {\n          \"refId\"\
+    : \"B\",\n          \"expr\": \"ai_infra:sli_end_to_end_latency:burn_rate_30m\"\
+    ,\n          \"legendFormat\": \"30m\"\n        },\n        {\n          \"refId\"\
+    : \"C\",\n          \"expr\": \"ai_infra:sli_end_to_end_latency:burn_rate_1h\"\
+    ,\n          \"legendFormat\": \"1h\"\n        },\n        {\n          \"refId\"\
+    : \"D\",\n          \"expr\": \"ai_infra:sli_end_to_end_latency:burn_rate_6h\"\
+    ,\n          \"legendFormat\": \"6h\"\n        }\n      ]\n    }\n  ]\n}"

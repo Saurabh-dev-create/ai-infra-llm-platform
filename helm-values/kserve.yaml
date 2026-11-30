@@ -1,0 +1,17 @@
+kserve:
+  version: v0.21.0
+  controller:
+    deploymentMode: Standard
+    nodeSelector:
+      kubernetes.io/os: linux
+      nodepool: cpu
+    gateway:
+      domain: inference.example.com
+      urlScheme: http
+      disableIngressCreation: false
+      ingressGateway:
+        enableGatewayApi: true
+        createGateway: false
+        kserveGateway: envoy-gateway-system/inference-gateway
+        className: envoy
+      disableIstioVirtualHost: true

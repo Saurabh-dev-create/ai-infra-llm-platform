@@ -1,0 +1,35 @@
+status: provisional
+live_validated: false
+
+baseline_release: v1.0.0
+candidate_release: v1.1.0
+
+absolute_objectives:
+  source: load-testing/profiles/performance-objectives.yaml
+
+relative_regression_limits:
+  ttft_p95_increase_percent: 20
+  tpot_p95_increase_percent: 20
+  e2e_p95_increase_percent: 20
+  output_throughput_decrease_percent: 10
+
+benchmark:
+  profile: configured_capacity
+  concurrency: 4
+  minimum_requests_per_release: 100
+  require_identical_workload: true
+  require_identical_gpu_type: true
+  require_warmup: true
+
+safety:
+  unexpected_cuda_oom: 0
+  unexpected_pod_restarts: 0
+  require_authenticated_inference: true
+  require_actual_runtime_config_verification: true
+  reject_missing_evidence: true
+
+decision:
+  all_checks_pass: eligible-for-promotion
+  any_check_fails: reject-and-rollback
+  insufficient_evidence: block-promotion
+  automatic_promotion: false

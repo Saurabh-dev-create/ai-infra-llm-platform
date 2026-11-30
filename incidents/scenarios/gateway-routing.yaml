@@ -1,0 +1,64 @@
+incident_id: INC-010
+title: KServe and Envoy Gateway routing failure
+category: inference-networking
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: qwen3-8b
+  serving_framework: KServe
+  inference_engine: vLLM
+  gateway: Envoy Gateway
+  deployment_mode: Standard
+  replicas: 1
+  autoscaling_enabled: false
+  gateway_namespace: envoy-gateway-system
+  gateway_name: inference-gateway
+  diagnostic_route: inc010-diagnostic-route
+  diagnostic_hostname: inc010.inference.example.com
+  healthy_manifest: incidents/manifests/gateway-route-baseline.yaml
+  backend_service_discovery_required: true
+  backend_service_port_discovery_required: true
+
+scenarios:
+  - id: INC-010-A
+    failure: hostname-mismatch
+    manifest: incidents/manifests/gateway-hostname-failure.yaml
+    expected_http_status: 404
+    maximum_fault_duration_seconds: 300
+
+  - id: INC-010-B
+    failure: invalid-backend-reference
+    manifest: incidents/manifests/gateway-backend-failure.yaml
+    expected_http_status: 500
+    expected_resolved_refs: false
+    maximum_fault_duration_seconds: 300
+
+diagnostics:
+  script: load-testing/gateway-diagnostics.py
+  verify_direct_inference: true
+  verify_gateway_inference: true
+  inspect_route_conditions: true
+  inspect_backend_endpoints: true
+  inspect_gateway_logs: true
+
+monitoring:
+  policy: kubernetes/monitoring/policies/gateway-monitoring.yaml
+  dedicated_gateway_alerts_live_validated: false
+
+recovery:
+  restore_healthy_diagnostic_route: true
+  verify_authenticated_inference: true
+  verify_original_kserve_route: true
+  delete_diagnostic_route_after_test: true
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  modify_kserve_managed_route: false
+  modify_predictor_deployment: false
+  delete_backend_service: false
+  simultaneous_faults_allowed: false
+  maximum_gpu_nodes: 1
+  gpu_shutdown_after_session: true

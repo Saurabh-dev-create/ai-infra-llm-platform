@@ -1,0 +1,46 @@
+incident_id: INC-005
+title: Model-serving release regression
+category: model-lifecycle-management
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  release: v1.0.0
+  max_model_len: 4096
+  max_num_seqs: 4
+
+candidate:
+  release: v1.1.0
+  max_model_len: 8192
+  max_num_seqs: 4
+
+failure_hypothesis:
+  mechanism: increased-context-capacity
+  regression_guaranteed: false
+  possible_symptoms:
+    - Model initialization failure
+    - Increased KV cache pressure
+    - Increased inference latency
+    - Reduced throughput
+    - Request failures
+
+validation:
+  acceptance_policy: releases/policies/release-acceptance.yaml
+  common_workload: configured_capacity
+  verify_actual_predictor_arguments: true
+  verify_authenticated_inference: true
+  compare_baseline_and_candidate: true
+
+recovery:
+  target_release: v1.0.0
+  script: scripts/rollback-release.sh
+  validation_script: scripts/validate-release.sh
+  repeat_baseline_benchmark: true
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  autoscaling_enabled: false
+  automatic_promotion: false
+  gpu_shutdown_after_session: true

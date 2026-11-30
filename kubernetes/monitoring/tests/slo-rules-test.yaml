@@ -1,0 +1,493 @@
+rule_files:
+- /tmp/slo-all-rules.yaml
+evaluation_interval: 1m
+group_eval_order:
+- inference-slo.recording
+- inference-slo.alerts
+tests:
+- name: ttft-healthy
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+98x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_ttft:good_ratio_5m
+      value: 0.98
+- name: ttft-warning
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+60x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts:
+    - exp_labels: &id001
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: ttft
+      exp_annotations: &id002
+        summary: ttft SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_ttft:good_ratio_5m
+      value: 0.6
+- name: ttft-critical
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+20x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: ttft
+      exp_annotations:
+        summary: ttft SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts:
+    - exp_labels: *id001
+      exp_annotations: *id002
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_ttft:good_ratio_5m
+      value: 0.2
+- name: ttft-low_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3
+      3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 6 6 6 6 6 6 6 6 6 6 7 7 7
+      7 7 7 7 7 7 7 8 8 8 8 8 8 8 8 8 8 9 9 9 9 9 9 9 9 9 9 10 10 10 10 10 10 10 10
+      10 10 11 11 11 11 11 11 11 11 11 11 12 12 12 12 12 12 12 12 12 12 13 13 13 13
+      13 13 13 13 13 13 14 14 14 14 14 14 14 14 14 14 15 15 15 15 15 15 15 15 15 15
+      16 16 16 16 16 16 16 16 16 16 17 17 17 17 17 17 17 17 17 17 18 18 18 18 18 18
+      18 18 18 18 19 19 19 19 19 19 19 19 19 19 20 20 20 20 20 20 20 20 20 20 21 21
+      21 21 21 21 21 21 21 21 22 22 22 22 22 22 22 22 22 22 23 23 23 23 23 23 23 23
+      23 23 24 24 24 24 24 24 24 24 24 24 25 25 25 25 25 25 25 25 25 25 26 26 26 26
+      26 26 26 26 26 26 27 27 27 27 27 27 27 27 27 27 28 28 28 28 28 28 28 28 28 28
+      29 29 29 29 29 29 29 29 29 29 30 30 30 30 30 30 30 30 30 30 31 31 31 31 31 31
+      31 31 31 31 32 32 32 32 32 32 32 32 32 32 33 33 33 33 33 33 33 33 33 33 34 34
+      34 34 34 34 34 34 34 34 35 35 35 35 35 35 35 35 35 35 36 36 36 36 36 36 36 36
+      36 36 37 37 37 37 37 37 37 37 37 37 38 38 38 38 38 38 38 38 38 38 39 39 39 39
+      39 39 39 39 39 39 40 40 40 40 40 40 40 40 40 40 41 41 41 41 41 41 41 41 41 41
+      42
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_ttft:good_ratio_5m
+      value: 0.0
+- name: ttft-no_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0+0x420
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples: []
+- name: tpot-healthy
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+98x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_tpot:good_ratio_5m
+      value: 0.98
+- name: tpot-warning
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+60x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts:
+    - exp_labels: &id003
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: tpot
+      exp_annotations: &id004
+        summary: tpot SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_tpot:good_ratio_5m
+      value: 0.6
+- name: tpot-critical
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+20x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: tpot
+      exp_annotations:
+        summary: tpot SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts:
+    - exp_labels: *id003
+      exp_annotations: *id004
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_tpot:good_ratio_5m
+      value: 0.2
+- name: tpot-low_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3
+      3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 6 6 6 6 6 6 6 6 6 6 7 7 7
+      7 7 7 7 7 7 7 8 8 8 8 8 8 8 8 8 8 9 9 9 9 9 9 9 9 9 9 10 10 10 10 10 10 10 10
+      10 10 11 11 11 11 11 11 11 11 11 11 12 12 12 12 12 12 12 12 12 12 13 13 13 13
+      13 13 13 13 13 13 14 14 14 14 14 14 14 14 14 14 15 15 15 15 15 15 15 15 15 15
+      16 16 16 16 16 16 16 16 16 16 17 17 17 17 17 17 17 17 17 17 18 18 18 18 18 18
+      18 18 18 18 19 19 19 19 19 19 19 19 19 19 20 20 20 20 20 20 20 20 20 20 21 21
+      21 21 21 21 21 21 21 21 22 22 22 22 22 22 22 22 22 22 23 23 23 23 23 23 23 23
+      23 23 24 24 24 24 24 24 24 24 24 24 25 25 25 25 25 25 25 25 25 25 26 26 26 26
+      26 26 26 26 26 26 27 27 27 27 27 27 27 27 27 27 28 28 28 28 28 28 28 28 28 28
+      29 29 29 29 29 29 29 29 29 29 30 30 30 30 30 30 30 30 30 30 31 31 31 31 31 31
+      31 31 31 31 32 32 32 32 32 32 32 32 32 32 33 33 33 33 33 33 33 33 33 33 34 34
+      34 34 34 34 34 34 34 34 35 35 35 35 35 35 35 35 35 35 36 36 36 36 36 36 36 36
+      36 36 37 37 37 37 37 37 37 37 37 37 38 38 38 38 38 38 38 38 38 38 39 39 39 39
+      39 39 39 39 39 39 40 40 40 40 40 40 40 40 40 40 41 41 41 41 41 41 41 41 41 41
+      42
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_tpot:good_ratio_5m
+      value: 0.0
+- name: tpot-no_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0+0x420
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples: []
+- name: end_to_end_latency-healthy
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+98x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      value: 0.98
+- name: end_to_end_latency-warning
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+60x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts:
+    - exp_labels: &id005
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: end_to_end_latency
+      exp_annotations: &id006
+        summary: end_to_end_latency SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      value: 0.6
+- name: end_to_end_latency-critical
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+100x420
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+20x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        namespace: inference
+        component: slo
+        slo: end_to_end_latency
+      exp_annotations:
+        summary: end_to_end_latency SLO fast error budget burn
+        description: Burn rate exceeds 14.4x across 1h and 5m windows.
+        runbook: runbooks/slo-incident-response.md
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts:
+    - exp_labels: *id005
+      exp_annotations: *id006
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      value: 0.2
+- name: end_to_end_latency-low_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3
+      3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 6 6 6 6 6 6 6 6 6 6 7 7 7
+      7 7 7 7 7 7 7 8 8 8 8 8 8 8 8 8 8 9 9 9 9 9 9 9 9 9 9 10 10 10 10 10 10 10 10
+      10 10 11 11 11 11 11 11 11 11 11 11 12 12 12 12 12 12 12 12 12 12 13 13 13 13
+      13 13 13 13 13 13 14 14 14 14 14 14 14 14 14 14 15 15 15 15 15 15 15 15 15 15
+      16 16 16 16 16 16 16 16 16 16 17 17 17 17 17 17 17 17 17 17 18 18 18 18 18 18
+      18 18 18 18 19 19 19 19 19 19 19 19 19 19 20 20 20 20 20 20 20 20 20 20 21 21
+      21 21 21 21 21 21 21 21 22 22 22 22 22 22 22 22 22 22 23 23 23 23 23 23 23 23
+      23 23 24 24 24 24 24 24 24 24 24 24 25 25 25 25 25 25 25 25 25 25 26 26 26 26
+      26 26 26 26 26 26 27 27 27 27 27 27 27 27 27 27 28 28 28 28 28 28 28 28 28 28
+      29 29 29 29 29 29 29 29 29 29 30 30 30 30 30 30 30 30 30 30 31 31 31 31 31 31
+      31 31 31 31 32 32 32 32 32 32 32 32 32 32 33 33 33 33 33 33 33 33 33 33 34 34
+      34 34 34 34 34 34 34 34 35 35 35 35 35 35 35 35 35 35 36 36 36 36 36 36 36 36
+      36 36 37 37 37 37 37 37 37 37 37 37 38 38 38 38 38 38 38 38 38 38 39 39 39 39
+      39 39 39 39 39 39 40 40 40 40 40 40 40 40 40 40 41 41 41 41 41 41 41 41 41 41
+      42
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      value: 0.0
+- name: end_to_end_latency-no_traffic
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+0x420
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts: []
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples: []
+- name: ttft-sustained_low_rate
+  interval: 1m
+  input_series:
+  - series: vllm:time_to_first_token_seconds_count{namespace="inference"}
+    values: 0+1x420
+  - series: vllm:time_to_first_token_seconds_bucket{namespace="inference",le="1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTtftFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTtftSlowBurn
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: ttft
+      exp_annotations:
+        summary: ttft SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_ttft:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_ttft:good_ratio_5m
+      value: 0.0
+- name: tpot-sustained_low_rate
+  interval: 1m
+  input_series:
+  - series: vllm:request_time_per_output_token_seconds_count{namespace="inference"}
+    values: 0+1x420
+  - series: vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOTpotFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOTpotSlowBurn
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: tpot
+      exp_annotations:
+        summary: tpot SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_tpot:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_tpot:good_ratio_5m
+      value: 0.0
+- name: end_to_end_latency-sustained_low_rate
+  interval: 1m
+  input_series:
+  - series: vllm:e2e_request_latency_seconds_count{namespace="inference"}
+    values: 0+1x420
+  - series: vllm:e2e_request_latency_seconds_bucket{namespace="inference",le="15"}
+    values: 0+0x420
+  alert_rule_test:
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencyFastBurn
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: InferenceSLOEndToEndLatencySlowBurn
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: inference
+        component: slo
+        slo: end_to_end_latency
+      exp_annotations:
+        summary: end_to_end_latency SLO slow error budget burn
+        description: Burn rate exceeds 6x across 6h and 30m windows.
+        runbook: runbooks/slo-incident-response.md
+  promql_expr_test:
+  - expr: ai_infra:sli_end_to_end_latency:good_ratio_5m
+    eval_time: 7h
+    exp_samples:
+    - labels: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      value: 0.0

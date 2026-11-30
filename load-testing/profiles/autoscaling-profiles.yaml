@@ -1,0 +1,64 @@
+test_environment: live_gpu
+status: prepared
+live_tested: false
+
+prerequisites:
+  managed_gpu_nodegroup_desired: 0
+  initial_inference_replicas: 1
+  maximum_inference_replicas: 2
+  maximum_planned_gpu_nodes: 2
+  karpenter_ready: true
+  keda_ready: true
+  prometheus_ready: true
+  explicit_gpu_approval: true
+
+defaults:
+  input_tokens: 256
+  output_tokens: 128
+  request_timeout_seconds: 180
+
+scenarios:
+  - name: baseline
+    concurrency: 2
+    duration_seconds: 120
+
+  - name: configured_capacity
+    concurrency: 4
+    duration_seconds: 120
+
+  - name: queue_pressure
+    concurrency: 8
+    duration_seconds: 300
+
+  - name: sustained_saturation
+    concurrency: 16
+    duration_seconds: 900
+
+  - name: traffic_burst
+    concurrency: 32
+    duration_seconds: 120
+
+  - name: recovery
+    concurrency: 2
+    duration_seconds: 600
+
+observations:
+  - waiting_requests
+  - running_requests
+  - kv_cache_utilization
+  - desired_replicas
+  - ready_replicas
+  - pending_pods
+  - nodeclaims
+  - gpu_node_count
+  - gpu_provisioning_duration
+  - model_startup_duration
+  - time_to_first_token_p95
+  - end_to_end_latency_p95
+  - request_success_rate
+
+safety:
+  stop_on_unexpected_gpu_capacity: true
+  stop_on_repeated_oom: true
+  stop_on_uncontrolled_scaling: true
+  shutdown_after_testing: true

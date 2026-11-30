@@ -1,0 +1,231 @@
+crds:
+  enabled: true
+prometheus:
+  service:
+    type: ClusterIP
+  prometheusSpec:
+    replicas: 1
+    retention: 3d
+    retentionSize: 8GB
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    nodeSelector:
+      kubernetes.io/os: linux
+      nodepool: cpu
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: inference-gp3
+          accessModes:
+          - ReadWriteOnce
+          resources:
+            requests:
+              storage: 10Gi
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: false
+    ruleSelector: {}
+    ruleNamespaceSelector: {}
+grafana:
+  enabled: true
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  persistence:
+    enabled: false
+alertmanager:
+  enabled: true
+  service:
+    type: ClusterIP
+  alertmanagerSpec:
+    replicas: 1
+    retention: 72h
+    nodeSelector:
+      kubernetes.io/os: linux
+      nodepool: cpu
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    secrets:
+    - pagerduty-integration-keys
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: 'null'
+      group_by:
+      - namespace
+      - alertname
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+      - receiver: 'null'
+        matchers:
+        - alertname = "Watchdog"
+      - receiver: critical-alerts
+        matchers:
+        - severity = "critical"
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 15m
+      - receiver: warning-alerts
+        matchers:
+        - severity = "warning"
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 1h
+    receivers:
+    - name: 'null'
+    - name: critical-alerts
+      pagerduty_configs:
+      - routing_key_file: /etc/alertmanager/secrets/pagerduty-integration-keys/critical-key
+        send_resolved: true
+        severity: critical
+        source: ai-infra-lab
+        component: llm-inference-platform
+        class: infrastructure
+        details:
+          environment: lab
+          cluster: ai-infra-lab
+          alertname: '{{ .GroupLabels.alertname }}'
+          firing_alerts: '{{ len .Alerts.Firing }}'
+          resolved_alerts: '{{ len .Alerts.Resolved }}'
+    - name: warning-alerts
+      pagerduty_configs:
+      - routing_key_file: /etc/alertmanager/secrets/pagerduty-integration-keys/warning-key
+        send_resolved: true
+        severity: warning
+        source: ai-infra-lab
+        component: llm-inference-platform
+        class: infrastructure
+        details:
+          environment: lab
+          cluster: ai-infra-lab
+          alertname: '{{ .GroupLabels.alertname }}'
+          firing_alerts: '{{ len .Alerts.Firing }}'
+          resolved_alerts: '{{ len .Alerts.Resolved }}'
+    inhibit_rules:
+    - source_matchers:
+      - severity = "critical"
+      target_matchers:
+      - severity =~ "warning|info"
+      equal:
+      - namespace
+      - alertname
+      - instance
+      - pod
+    - source_matchers:
+      - severity = "warning"
+      target_matchers:
+      - severity = "info"
+      equal:
+      - namespace
+      - alertname
+      - instance
+      - pod
+    - source_matchers:
+      - alertname = "GPUCriticalTemperature"
+      - UUID != ""
+      target_matchers:
+      - alertname = "GPUHighTemperature"
+      - UUID != ""
+      equal:
+      - UUID
+    - source_matchers:
+      - alertname = "InferenceCriticalTTFT"
+      - component = "inference"
+      target_matchers:
+      - alertname = "InferenceHighTTFT"
+      - component = "inference"
+      equal:
+      - component
+    - source_matchers:
+      - alertname = "InferenceQueueSaturation"
+      target_matchers:
+      - alertname = "InferenceQueuePressure"
+      equal:
+      - component
+    - source_matchers:
+      - alertname = "InferenceCriticalKVCacheUsage"
+      - pod != ""
+      target_matchers:
+      - alertname = "InferenceHighKVCacheUsage"
+      - pod != ""
+      equal:
+      - namespace
+      - pod
+    - source_matchers:
+      - severity="critical"
+      - component="slo"
+      target_matchers:
+      - severity="warning"
+      - component="slo"
+      equal:
+      - namespace
+      - slo
+    templates:
+    - /etc/alertmanager/config/*.tmpl
+prometheusOperator:
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+kube-state-metrics:
+  nodeSelector:
+    kubernetes.io/os: linux
+    nodepool: cpu
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  metricLabelsAllowlist:
+  - nodes=[nodepool]
+prometheus-node-exporter:
+  nodeSelector:
+    kubernetes.io/os: linux
+  tolerations:
+  - operator: Exists
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

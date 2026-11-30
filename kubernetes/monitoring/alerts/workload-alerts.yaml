@@ -1,0 +1,91 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inference-workload-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: inference.workload
+    interval: 15s
+    rules:
+    - alert: InferenceContainerRestarting
+      expr: "increase(\n  kube_pod_container_status_restarts_total{\n    namespace=\"\
+        inference\",\n    pod=~\"vllm-qwen3-.*|qwen3-8b-predictor-.*\",\n    job=\"\
+        kube-state-metrics\"\n  }[5m]\n) >= 2\n"
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: Inference container repeatedly restarting
+        description: Container {{ $labels.container }} in pod {{ $labels.pod }} has
+          repeated restarts.
+        runbook: runbooks/gpu-memory-oom.md
+    - alert: InferenceDeploymentUnavailable
+      expr: "(\n  kube_deployment_spec_replicas{\n    namespace=\"inference\",\n \
+        \   deployment=~\"vllm-qwen3|qwen3-8b-predictor\",\n    job=\"kube-state-metrics\"\
+        \n  } > 0\n)\nand on (namespace, deployment, job)\n(\n  kube_deployment_status_replicas_available{\n\
+        \    namespace=\"inference\",\n    deployment=~\"vllm-qwen3|qwen3-8b-predictor\"\
+        ,\n    job=\"kube-state-metrics\"\n  } == 0\n)\n"
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: Inference deployment unavailable
+        description: Deployment {{ $labels.deployment }} has desired replicas but
+          no available replicas.
+        runbook: runbooks/gpu-memory-oom.md
+    - alert: InferencePodUnschedulable
+      expr: "(\n  kube_pod_status_scheduled{\n    namespace=\"inference\",\n    condition=\"\
+        false\",\n    pod=~\"vllm-qwen3-.*|qwen3-8b-predictor-.*\"\n  } == 1\n)\n\
+        and on(namespace, pod)\n(\n  kube_pod_status_phase{\n    namespace=\"inference\"\
+        ,\n    phase=\"Pending\"\n  } == 1\n)"
+      for: 2m
+      labels:
+        severity: warning
+        component: inference
+      annotations:
+        summary: Inference pod cannot be scheduled
+        description: Inference pod remains unscheduled for two minutes.
+        runbook: runbooks/gpu-scheduling-incident.md
+    - alert: GPUNodeNotReady
+      expr: "(\n  kube_node_status_condition{\n    condition=\"Ready\",\n    status=~\"\
+        false|unknown\"\n  } == 1\n)\nand on(node)\n(\n  kube_node_labels{\n    label_nodepool=\"\
+        gpu\"\n  } == 1\n)"
+      for: 2m
+      labels:
+        severity: critical
+        component: gpu-infrastructure
+      annotations:
+        summary: GPU node is not ready
+        description: GPU node {{ $labels.node }} is unhealthy.
+        runbook: runbooks/gpu-node-failure.md
+    - alert: InferenceHPAScalingFailure
+      expr: "kube_horizontalpodautoscaler_status_condition{\n  namespace=\"inference\"\
+        ,\n  horizontalpodautoscaler=~\"vllm-queue-hpa|kserve-external-queue-hpa\"\
+        ,\n  condition=~\"ScalingActive|AbleToScale\",\n  status=\"false\"\n} == 1"
+      for: 2m
+      labels:
+        severity: warning
+        component: autoscaling
+      annotations:
+        summary: Inference HPA scaling failure
+        description: HPA {{ $labels.horizontalpodautoscaler }} condition {{ $labels.condition
+          }} is false.
+        runbook: runbooks/autoscaling-failure.md
+    - alert: InferenceReplicaShortfall
+      expr: "(\n  kube_deployment_spec_replicas{\n    namespace=\"inference\",\n \
+        \   deployment=~\"vllm-qwen3|qwen3-8b-predictor\"\n  }\n  -\n  on(namespace,\
+        \ deployment, job, instance)\n  kube_deployment_status_replicas_available{\n\
+        \    namespace=\"inference\",\n    deployment=~\"vllm-qwen3|qwen3-8b-predictor\"\
+        \n  }\n) > 0"
+      for: 5m
+      labels:
+        severity: warning
+        component: autoscaling
+      annotations:
+        summary: Inference replica capacity shortfall
+        description: Deployment {{ $labels.deployment }} has {{ $value }} unavailable
+          desired replicas.
+        runbook: runbooks/autoscaling-failure.md

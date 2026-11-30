@@ -1,0 +1,71 @@
+incident_id: INC-002
+title: Inference p99 latency degradation
+category: inference-performance
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  model: Qwen/Qwen3-8B
+  gpu: NVIDIA A10G
+  dtype: bfloat16
+  replicas: 1
+  max_num_seqs: 4
+  max_model_len: 4096
+
+failure_injection:
+  mechanism: sustained-concurrency-increase
+  configuration_change: false
+  autoscaling_enabled: false
+
+load_stages:
+  baseline:
+    profile: light_load
+    concurrency: 2
+    duration_seconds: 180
+  incident:
+    profile: light_load
+    concurrency: 16
+    duration_seconds: 480
+  recovery:
+    profile: light_load
+    concurrency: 2
+    duration_seconds: 180
+
+expected_symptoms:
+  - Increased request queue time
+  - Increased p99 end-to-end latency
+  - Increased time to first token
+  - Throughput saturation
+  - Pods potentially remain Running and Ready
+
+diagnostics:
+  - Request concurrency
+  - Running and waiting requests
+  - p50 p95 and p99 latency
+  - Request queue duration
+  - GPU utilization
+  - KV cache occupancy
+  - Prefill and decode latency
+  - Container restarts
+  - Request failures and timeouts
+
+recovery:
+  immediate: Reduce incoming concurrency
+  long_term:
+    - Queue-aware autoscaling
+    - Admission control
+    - Capacity planning
+
+success_criteria:
+  - Measure healthy baseline
+  - Demonstrate measurable latency degradation
+  - Identify actual bottleneck using metrics
+  - Verify latency recovery after reducing load
+  - Record actual alert delivery and resolution
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  maximum_incident_load_seconds: 480
+  gpu_shutdown_after_session: true

@@ -1,0 +1,100 @@
+model: qwen3-8b
+baseline_configuration:
+  gpu: NVIDIA A10G
+  dtype: bfloat16
+  max_model_len: 4096
+  max_num_seqs: 4
+  max_num_batched_tokens: 4096
+  gpu_memory_utilization: 0.9
+defaults:
+  warmup_requests: 5
+  request_timeout_seconds: 180
+  temperature: 0.0
+  enable_thinking: false
+  seed: 42
+profiles:
+  baseline:
+    concurrency: 1
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 30
+  light_load:
+    concurrency: 2
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 50
+  configured_capacity:
+    concurrency: 4
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  queue_pressure:
+    concurrency: 8
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  high_saturation:
+    concurrency: 16
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  burst_traffic:
+    concurrency: 32
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 128
+  long_context:
+    concurrency: 4
+    input_tokens: 2048
+    output_tokens: 256
+    num_requests: 50
+  context_pressure:
+    concurrency: 4
+    input_tokens: 3584
+    output_tokens: 256
+    num_requests: 50
+  kv_context_256:
+    concurrency: 4
+    input_tokens: 256
+    output_tokens: 256
+    num_requests: 50
+  kv_context_1024:
+    concurrency: 4
+    input_tokens: 1024
+    output_tokens: 256
+    num_requests: 50
+  kv_context_2048:
+    concurrency: 4
+    input_tokens: 2048
+    output_tokens: 256
+    num_requests: 50
+  kv_context_3584:
+    concurrency: 4
+    input_tokens: 3584
+    output_tokens: 256
+    num_requests: 50
+  batching_c1:
+    concurrency: 1
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  batching_c2:
+    concurrency: 2
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  batching_c4:
+    concurrency: 4
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  batching_c8:
+    concurrency: 8
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100
+  batching_c16:
+    concurrency: 16
+    input_tokens: 256
+    output_tokens: 128
+    num_requests: 100

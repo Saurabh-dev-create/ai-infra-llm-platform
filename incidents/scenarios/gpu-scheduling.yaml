@@ -1,0 +1,52 @@
+incident_id: INC-004
+title: GPU pod scheduling failure
+category: kubernetes-gpu-scheduling
+environment: controlled-lab
+status: prepared
+live_tested: false
+
+baseline:
+  deployment: vllm-qwen3
+  namespace: inference
+  instance_type: g5.xlarge
+  gpu_per_node: 1
+  gpu_request_per_pod: 1
+  replicas: 1
+
+failure_injection:
+  mechanism: unsatisfiable-gpu-resource-request
+  gpu_request_per_pod: 2
+  gpu_limit_per_pod: 2
+  autoscaling_enabled: false
+  manifest: incidents/manifests/gpu-scheduling-deployment.yaml
+
+expected_symptoms:
+  - Pod remains Pending
+  - PodScheduled condition is False
+  - FailedScheduling events
+  - Insufficient nvidia.com/gpu
+  - Inference deployment unavailable
+
+monitoring:
+  alerts:
+    - InferencePodUnschedulable
+    - InferenceDeploymentUnavailable
+
+recovery:
+  mechanism: restore-baseline-deployment
+  manifest: kubernetes/inference/vllm-deployment.yaml
+
+success_criteria:
+  - Confirm GPU node is healthy
+  - Confirm insufficient GPU scheduling event
+  - Verify alert delivery
+  - Restore one GPU resource request
+  - Verify pod readiness
+  - Verify authenticated inference
+  - Verify alert resolution
+
+safety:
+  requires_explicit_approval: true
+  production_execution_allowed: false
+  maximum_fault_duration_seconds: 300
+  gpu_shutdown_after_session: true

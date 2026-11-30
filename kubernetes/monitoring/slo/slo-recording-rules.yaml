@@ -1,0 +1,159 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inference-slo-recording-rules
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+  - name: inference-slo.recording
+    interval: 1m
+    rules:
+    - record: ai_infra:sli_ttft:observations_5m
+      expr: sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[5m]))
+    - record: ai_infra:sli_ttft:good_ratio_5m
+      expr: ((sum(increase(vllm:time_to_first_token_seconds_bucket{namespace="inference",le=~"1(\\.0)?"}[5m])))
+        / (sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[5m]))))
+        and ((sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[5m])))
+        > 0)
+    - record: ai_infra:sli_ttft:burn_rate_5m
+      expr: (1 - ai_infra:sli_ttft:good_ratio_5m) / 0.05
+    - record: ai_infra:sli_ttft:observations_30m
+      expr: sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30m]))
+    - record: ai_infra:sli_ttft:good_ratio_30m
+      expr: ((sum(increase(vllm:time_to_first_token_seconds_bucket{namespace="inference",le=~"1(\\.0)?"}[30m])))
+        / (sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30m]))))
+        and ((sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30m])))
+        > 0)
+    - record: ai_infra:sli_ttft:burn_rate_30m
+      expr: (1 - ai_infra:sli_ttft:good_ratio_30m) / 0.05
+    - record: ai_infra:sli_ttft:observations_1h
+      expr: sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[1h]))
+    - record: ai_infra:sli_ttft:good_ratio_1h
+      expr: ((sum(increase(vllm:time_to_first_token_seconds_bucket{namespace="inference",le=~"1(\\.0)?"}[1h])))
+        / (sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[1h]))))
+        and ((sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[1h])))
+        > 0)
+    - record: ai_infra:sli_ttft:burn_rate_1h
+      expr: (1 - ai_infra:sli_ttft:good_ratio_1h) / 0.05
+    - record: ai_infra:sli_ttft:observations_6h
+      expr: sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[6h]))
+    - record: ai_infra:sli_ttft:good_ratio_6h
+      expr: ((sum(increase(vllm:time_to_first_token_seconds_bucket{namespace="inference",le=~"1(\\.0)?"}[6h])))
+        / (sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[6h]))))
+        and ((sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[6h])))
+        > 0)
+    - record: ai_infra:sli_ttft:burn_rate_6h
+      expr: (1 - ai_infra:sli_ttft:good_ratio_6h) / 0.05
+    - record: ai_infra:sli_ttft:observations_30d
+      expr: sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30d]))
+    - record: ai_infra:sli_ttft:good_ratio_30d
+      expr: ((sum(increase(vllm:time_to_first_token_seconds_bucket{namespace="inference",le=~"1(\\.0)?"}[30d])))
+        / (sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30d]))))
+        and ((sum(increase(vllm:time_to_first_token_seconds_count{namespace="inference"}[30d])))
+        > 0)
+    - record: ai_infra:sli_ttft:burn_rate_30d
+      expr: (1 - ai_infra:sli_ttft:good_ratio_30d) / 0.05
+    - record: ai_infra:slo_ttft:budget_consumed_ratio
+      expr: ai_infra:sli_ttft:burn_rate_30d
+    - record: ai_infra:slo_ttft:budget_remaining_ratio
+      expr: 1 - ai_infra:sli_ttft:burn_rate_30d
+    - record: ai_infra:sli_tpot:observations_5m
+      expr: sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[5m]))
+    - record: ai_infra:sli_tpot:good_ratio_5m
+      expr: ((sum(increase(vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}[5m])))
+        / (sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[5m]))))
+        and ((sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[5m])))
+        > 0)
+    - record: ai_infra:sli_tpot:burn_rate_5m
+      expr: (1 - ai_infra:sli_tpot:good_ratio_5m) / 0.05
+    - record: ai_infra:sli_tpot:observations_30m
+      expr: sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30m]))
+    - record: ai_infra:sli_tpot:good_ratio_30m
+      expr: ((sum(increase(vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}[30m])))
+        / (sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30m]))))
+        and ((sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30m])))
+        > 0)
+    - record: ai_infra:sli_tpot:burn_rate_30m
+      expr: (1 - ai_infra:sli_tpot:good_ratio_30m) / 0.05
+    - record: ai_infra:sli_tpot:observations_1h
+      expr: sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[1h]))
+    - record: ai_infra:sli_tpot:good_ratio_1h
+      expr: ((sum(increase(vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}[1h])))
+        / (sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[1h]))))
+        and ((sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[1h])))
+        > 0)
+    - record: ai_infra:sli_tpot:burn_rate_1h
+      expr: (1 - ai_infra:sli_tpot:good_ratio_1h) / 0.05
+    - record: ai_infra:sli_tpot:observations_6h
+      expr: sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[6h]))
+    - record: ai_infra:sli_tpot:good_ratio_6h
+      expr: ((sum(increase(vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}[6h])))
+        / (sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[6h]))))
+        and ((sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[6h])))
+        > 0)
+    - record: ai_infra:sli_tpot:burn_rate_6h
+      expr: (1 - ai_infra:sli_tpot:good_ratio_6h) / 0.05
+    - record: ai_infra:sli_tpot:observations_30d
+      expr: sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30d]))
+    - record: ai_infra:sli_tpot:good_ratio_30d
+      expr: ((sum(increase(vllm:request_time_per_output_token_seconds_bucket{namespace="inference",le="0.1"}[30d])))
+        / (sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30d]))))
+        and ((sum(increase(vllm:request_time_per_output_token_seconds_count{namespace="inference"}[30d])))
+        > 0)
+    - record: ai_infra:sli_tpot:burn_rate_30d
+      expr: (1 - ai_infra:sli_tpot:good_ratio_30d) / 0.05
+    - record: ai_infra:slo_tpot:budget_consumed_ratio
+      expr: ai_infra:sli_tpot:burn_rate_30d
+    - record: ai_infra:slo_tpot:budget_remaining_ratio
+      expr: 1 - ai_infra:sli_tpot:burn_rate_30d
+    - record: ai_infra:sli_end_to_end_latency:observations_5m
+      expr: sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[5m]))
+    - record: ai_infra:sli_end_to_end_latency:good_ratio_5m
+      expr: ((sum(increase(vllm:e2e_request_latency_seconds_bucket{namespace="inference",le=~"15(\\.0)?"}[5m])))
+        / (sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[5m]))))
+        and ((sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[5m])))
+        > 0)
+    - record: ai_infra:sli_end_to_end_latency:burn_rate_5m
+      expr: (1 - ai_infra:sli_end_to_end_latency:good_ratio_5m) / 0.05
+    - record: ai_infra:sli_end_to_end_latency:observations_30m
+      expr: sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30m]))
+    - record: ai_infra:sli_end_to_end_latency:good_ratio_30m
+      expr: ((sum(increase(vllm:e2e_request_latency_seconds_bucket{namespace="inference",le=~"15(\\.0)?"}[30m])))
+        / (sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30m]))))
+        and ((sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30m])))
+        > 0)
+    - record: ai_infra:sli_end_to_end_latency:burn_rate_30m
+      expr: (1 - ai_infra:sli_end_to_end_latency:good_ratio_30m) / 0.05
+    - record: ai_infra:sli_end_to_end_latency:observations_1h
+      expr: sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[1h]))
+    - record: ai_infra:sli_end_to_end_latency:good_ratio_1h
+      expr: ((sum(increase(vllm:e2e_request_latency_seconds_bucket{namespace="inference",le=~"15(\\.0)?"}[1h])))
+        / (sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[1h]))))
+        and ((sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[1h])))
+        > 0)
+    - record: ai_infra:sli_end_to_end_latency:burn_rate_1h
+      expr: (1 - ai_infra:sli_end_to_end_latency:good_ratio_1h) / 0.05
+    - record: ai_infra:sli_end_to_end_latency:observations_6h
+      expr: sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[6h]))
+    - record: ai_infra:sli_end_to_end_latency:good_ratio_6h
+      expr: ((sum(increase(vllm:e2e_request_latency_seconds_bucket{namespace="inference",le=~"15(\\.0)?"}[6h])))
+        / (sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[6h]))))
+        and ((sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[6h])))
+        > 0)
+    - record: ai_infra:sli_end_to_end_latency:burn_rate_6h
+      expr: (1 - ai_infra:sli_end_to_end_latency:good_ratio_6h) / 0.05
+    - record: ai_infra:sli_end_to_end_latency:observations_30d
+      expr: sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30d]))
+    - record: ai_infra:sli_end_to_end_latency:good_ratio_30d
+      expr: ((sum(increase(vllm:e2e_request_latency_seconds_bucket{namespace="inference",le=~"15(\\.0)?"}[30d])))
+        / (sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30d]))))
+        and ((sum(increase(vllm:e2e_request_latency_seconds_count{namespace="inference"}[30d])))
+        > 0)
+    - record: ai_infra:sli_end_to_end_latency:burn_rate_30d
+      expr: (1 - ai_infra:sli_end_to_end_latency:good_ratio_30d) / 0.05
+    - record: ai_infra:slo_end_to_end_latency:budget_consumed_ratio
+      expr: ai_infra:sli_end_to_end_latency:burn_rate_30d
+    - record: ai_infra:slo_end_to_end_latency:budget_remaining_ratio
+      expr: 1 - ai_infra:sli_end_to_end_latency:burn_rate_30d

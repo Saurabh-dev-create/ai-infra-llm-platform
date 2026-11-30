@@ -1,0 +1,79 @@
+rule_files:
+- /tmp/workload-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Healthy GPU node
+  interval: 15s
+  input_series:
+  - series: kube_node_status_condition{node="test-node",condition="Ready",status="false"}
+    values: 0+0x24
+  - series: kube_node_labels{node="test-node",label_nodepool="gpu"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: GPUNodeNotReady
+    exp_alerts: []
+- name: GPU node NotReady
+  interval: 15s
+  input_series:
+  - series: kube_node_status_condition{node="test-node",condition="Ready",status="false"}
+    values: 1+0x24
+  - series: kube_node_labels{node="test-node",label_nodepool="gpu"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: GPUNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        node: test-node
+        condition: Ready
+        status: 'false'
+        severity: critical
+        component: gpu-infrastructure
+      exp_annotations:
+        summary: GPU node is not ready
+        description: GPU node test-node is unhealthy.
+        runbook: runbooks/gpu-node-failure.md
+- name: GPU node Unknown
+  interval: 15s
+  input_series:
+  - series: kube_node_status_condition{node="test-node",condition="Ready",status="unknown"}
+    values: 1+0x24
+  - series: kube_node_labels{node="test-node",label_nodepool="gpu"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: GPUNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        node: test-node
+        condition: Ready
+        status: unknown
+        severity: critical
+        component: gpu-infrastructure
+      exp_annotations:
+        summary: GPU node is not ready
+        description: GPU node test-node is unhealthy.
+        runbook: runbooks/gpu-node-failure.md
+- name: CPU node NotReady
+  interval: 15s
+  input_series:
+  - series: kube_node_status_condition{node="test-node",condition="Ready",status="false"}
+    values: 1+0x24
+  - series: kube_node_labels{node="test-node",label_nodepool="cpu"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: GPUNodeNotReady
+    exp_alerts: []
+- name: Temporary GPU failure
+  interval: 15s
+  input_series:
+  - series: kube_node_status_condition{node="test-node",condition="Ready",status="false"}
+    values: 1+0x24
+  - series: kube_node_labels{node="test-node",label_nodepool="gpu"}
+    values: 1+0x24
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: GPUNodeNotReady
+    exp_alerts: []

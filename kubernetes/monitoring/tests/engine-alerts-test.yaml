@@ -1,0 +1,240 @@
+rule_files:
+- /tmp/all-prometheus-rules.yaml
+evaluation_interval: 15s
+tests:
+- name: Normal engine
+  interval: 15s
+  input_series:
+  - series: vllm:num_requests_waiting{namespace="inference",pod="test-pod"}
+    values: 0+0x20
+  - series: vllm:kv_cache_usage_perc{namespace="inference",pod="test-pod"}
+    values: 0.5+0x20
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: Queue pressure
+  interval: 15s
+  input_series:
+  - series: vllm:num_requests_waiting{namespace="inference",pod="test-pod"}
+    values: 8+0x20
+  - series: vllm:kv_cache_usage_perc{namespace="inference",pod="test-pod"}
+    values: 0.7+0x20
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: Queue saturation
+  interval: 15s
+  input_series:
+  - series: vllm:num_requests_waiting{namespace="inference",pod="test-pod"}
+    values: 20+0x20
+  - series: vllm:kv_cache_usage_perc{namespace="inference",pod="test-pod"}
+    values: 0.7+0x20
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: High KV without queue
+  interval: 15s
+  input_series:
+  - series: vllm:num_requests_waiting{namespace="inference",pod="test-pod"}
+    values: 0+0x20
+  - series: vllm:kv_cache_usage_perc{namespace="inference",pod="test-pod"}
+    values: 0.98+0x20
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: Critical KV pressure
+  interval: 15s
+  input_series:
+  - series: vllm:num_requests_waiting{namespace="inference",pod="test-pod"}
+    values: 8+0x20
+  - series: vllm:kv_cache_usage_perc{namespace="inference",pod="test-pod"}
+    values: 0.98+0x20
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: GPU scaled to zero
+  interval: 15s
+  input_series: []
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceQueuePressure",alertstate="firing"}) or
+      vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceQueueSaturation",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceHighKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceCriticalKVCacheUsage",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 0
+- name: Frequent preemptions
+  interval: 15s
+  input_series:
+  - series: vllm:num_preemptions_total{namespace="inference",pod="test-pod"}
+    values: 0+1x40
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="InferenceFrequentPreemptions",alertstate="firing"})
+      or vector(0)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{}'
+      value: 1

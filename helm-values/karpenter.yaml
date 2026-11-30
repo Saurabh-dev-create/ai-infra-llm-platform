@@ -1,0 +1,39 @@
+replicas: 1
+
+serviceAccount:
+  create: true
+  name: karpenter
+  annotations: {}
+
+nodeSelector:
+  kubernetes.io/os: linux
+  nodepool: cpu
+
+controller:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+settings:
+  clusterName: ai-infra-lab
+  interruptionQueue: ai-infra-lab-karpenter
+  batchMaxDuration: 10s
+  batchIdleDuration: 1s
+  enableZonalShift: false
+  disableDryRun: false
+
+  featureGates:
+    nodeRepair: false
+    spotToSpotConsolidation: false
+    staticCapacity: false
+
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: monitoring
+  endpointConfig:
+    interval: 15s
