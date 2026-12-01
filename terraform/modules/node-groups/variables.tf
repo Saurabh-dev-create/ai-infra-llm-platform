@@ -24,7 +24,7 @@ variable "gpu_desired_size" {
   default     = 0
 
   validation {
-    condition     = contains([0, 1, 2], var.gpu_desired_size)
-    error_message = "GPU desired size must be 0, 1 or 2."
+    condition     = contains([0, 1], var.gpu_desired_size)
+    error_message = "GPU desired size must be 0 or 1."
   }
 }

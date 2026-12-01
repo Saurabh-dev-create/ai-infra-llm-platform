@@ -3,7 +3,7 @@ status: prepared
 live_tested: false
 
 prerequisites:
-  managed_gpu_nodegroup_desired: 0
+  managed_gpu_nodegroup_desired: 1
   initial_inference_replicas: 1
   maximum_inference_replicas: 2
   maximum_planned_gpu_nodes: 2

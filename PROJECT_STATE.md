@@ -310,3 +310,68 @@ completed before ending the current session.
 
 See docs/validation/level-6-monitoring.md
 for validation details and known limitations.
+
+---
+
+## CURRENT CHECKPOINT — 2026-12-01 UTC
+
+This checkpoint supersedes all previous progress
+and infrastructure status estimates.
+
+### V1 scope
+
+Self-hosted GPU-backed LLM inference platform.
+Amazon Bedrock and LiteLLM deferred to V2.
+
+### Live implementation progress
+
+- L1: Deployment preflight — COMPLETE
+- L2: Terraform and EKS provisioning — COMPLETE
+- L3: GPU infrastructure — COMPLETE
+- L4: Standalone vLLM — COMPLETE
+- L5: KServe and Envoy Gateway — COMPLETE
+- L6: Monitoring — FUNCTIONALLY COMPLETE
+- L7: Performance benchmarking — COMPLETE
+- L8: GPU autoscaling lifecycle — LIVE VALIDATED
+- L9: Incident simulations — NEXT
+- L10: Documentation and demonstration — PENDING
+- L11: GitHub publication and cleanup — PENDING
+
+### Level 8 results
+
+- 1362/1362 successful inference requests
+- Zero failed requests
+- Automatic GPU capacity lifecycle: 1 -> 2 -> 1
+- Throughput improvement: approximately 35.75%
+- Additional EC2 termination verified
+- Original inference replica retained
+- Latency SLO breaches remain a known limitation
+
+### Infrastructure at checkpoint
+
+- EKS: Running
+- CPU workers: 2
+- Managed GPU workers: 1
+- Dynamic GPU workers: 0
+- Inference replicas: 1
+- Karpenter NodeClaims: 0
+- Active model cache: independent EmptyDir
+- Original EBS model PVC: preserved
+- Managed GPU maximum: 1 in live configuration
+- Additional planned Karpenter GPU capacity: 1
+
+### Resume checkpoint
+
+L9 — INC-001: CUDA OOM / precision regression.
+
+All ten incident scenarios are prepared offline.
+Dedicated live incident validation remains pending.
+
+### Cost and safety
+
+One baseline GPU remains running.
+Verify shutdown before ending the live session.
+Preserve all unrelated Zevinq Labs infrastructure.
+
+See docs/validation/level-8-autoscaling.md
+for measured results and validation limitations.

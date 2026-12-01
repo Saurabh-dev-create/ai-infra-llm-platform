@@ -41,7 +41,7 @@ resource "aws_eks_node_group" "gpu" {
   scaling_config {
     desired_size = var.gpu_desired_size
     min_size     = 0
-    max_size     = 2
+    max_size     = 1
   }
 
   update_config {
