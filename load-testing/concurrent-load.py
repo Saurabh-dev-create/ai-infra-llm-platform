@@ -77,6 +77,8 @@ URL = args.base_url.rstrip("/") + "/v1/chat/completions"
 
 HEADERS = {
     "Authorization": "Bearer " + API_KEY,
+    **({"Host": os.environ["VLLM_HOST_HEADER"]}
+       if os.environ.get("VLLM_HOST_HEADER") else {}),
     "Content-Type": "application/json"
 }
 
