@@ -1,66 +1,67 @@
-# INC-004 — GPU Pod Scheduling Failure
+# INC-004: GPU Resource Scheduling Failure
 
-## Incident metadata
-- Environment: Controlled AI infrastructure lab
-- Status: Prepared
-- Live tested: No
-- Severity: Pending
-- Incident duration: Pending
+## Validation status
 
-## Business impact
-- Inference availability: Pending
-- Failed requests: Pending
-- Recovery duration: Pending
+Live controlled incident validated on December 1, 2026.
 
-## Root cause hypothesis
-A deployment configuration regression requests
-two GPUs per inference pod, while each available
-g5.xlarge node provides only one GPU.
+## Fault injection
 
-Actual scheduler events must confirm the cause.
+Created an isolated diagnostic pod requesting two GPUs.
+The existing inference workload was not modified.
 
-## Configuration comparison
+## Observed failure
 
-| Parameter | Baseline | Incident | Recovery |
-|---|---|---|---|
-| GPUs requested | 1 | 2 | 1 |
-| GPUs per node | 1 | 1 | 1 |
-| Pod phase | Pending measurement | Pending measurement | Pending measurement |
-| Available replicas | Pending | Pending | Pending |
-| Scheduler events | Pending | Pending | Pending |
+- Total Kubernetes nodes: 3
+- GPU nodes: 1
+- GPU capacity per node: 1
+- Existing GPU allocation: 1
+- Diagnostic pod GPU request: 2
+- Kubernetes event: FailedScheduling
+- Two CPU nodes excluded by node selector
+- GPU node reported insufficient nvidia.com/gpu
+- Preemption was not helpful
 
-## Diagnostic evidence
-- Kubernetes pod conditions
-- FailedScheduling events
-- Node GPU capacity and allocatable resources
-- Node resource allocations
-- NVIDIA device plugin status
-- Prometheus alert state
-- PagerDuty incident timeline
+## Karpenter investigation
 
-## Mitigation
-Restore the baseline deployment requesting
-one GPU per inference pod.
+Karpenter reported that no compatible instance type
+had sufficient resources.
 
-Adding more single-GPU nodes cannot satisfy
-a single pod requesting two GPUs.
+The GPU NodePool permits g5.xlarge instances.
+Each instance provides one GPU.
+
+A single pod requesting two GPUs cannot combine
+GPU resources across separate Kubernetes nodes.
+
+No additional NodeClaims were observed.
+
+## Recovery
+
+Deleted the isolated diagnostic pod at 21:10:22 UTC.
+
+The existing inference service remained Ready at
+the final validation checkpoint.
+
+- Predictor: 1/1 Running
+- Container restarts: 0
+- KEDA Ready: True
+- KEDA Paused: False
 
 ## Preventive actions
-- GPU resource validation in CI
-- Workload and instance-type compatibility checks
-- Admission policies for supported GPU configurations
-- Unschedulable pod monitoring
-- Deployment rollback procedures
 
-## Recovery validation
-- PodScheduled condition becomes True
-- Inference pod becomes Ready
-- Deployment becomes available
-- Authenticated inference succeeds
-- Alerts resolve
+- Validate GPU requests against allowed instance types.
+- Use admission policies for incompatible GPU requests.
+- Monitor unschedulable GPU workloads.
+- Align tensor parallelism with GPU topology.
+- Validate NodePool capacity before model deployment.
 
-## Lessons learned
-Pending actual experiment.
+## Limitations
+
+- Isolated diagnostic pod, not a live model rollout.
+- Successful scheduling on a two-GPU node was not tested.
+- Continuous customer-facing availability was not measured.
+- Dedicated scheduling alert delivery was not verified.
 
 ## Evidence
-Pending live execution.
+
+incidents/evidence/inc-004/incident.log
+incidents/evidence/inc-004/fault-pod.yaml
