@@ -390,7 +390,7 @@ for measured results and validation limitations.
 - All 64 Terraform resources destroyed.
 - Terraform lab state empty.
 - EKS, NAT Gateway and lab EBS volumes deleted.
-- Load balancer audit pending independent verification.
+- Load balancer audit completed: no ALB, NLB or Classic Load Balancers in ap-south-1.
 - Local repository and incident evidence preserved.
 
 ### Next session
