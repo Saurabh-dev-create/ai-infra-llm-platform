@@ -76,3 +76,59 @@ Pending actual experiment.
 
 ## Evidence
 Pending live execution.
+
+## Final V1 live validation
+
+Status: Live validated.
+
+### Incident timeline (UTC, December 1, 2026)
+
+- 21:31:22 - GPU instance termination initiated.
+- 21:31:23 - Termination request accepted.
+- 21:32:00 - ASG replacement launch activity started.
+- 21:32:57 - Replacement Kubernetes node observed Ready.
+- 21:34:26 - Replacement GPU allocatable capacity verified.
+- 21:38:25 - ASG launch and termination activities successful.
+- 21:44:20 - InferenceService readiness verified.
+- 21:45:40 - Authenticated inference recovery verified.
+
+### Results
+
+- Managed node group automatically replaced the failed instance.
+- Original instance: g5.xlarge, NVIDIA A10G.
+- Replacement instance: g6.xlarge, NVIDIA L4.
+- Model readiness observed after 12 minutes 58 seconds.
+- End-to-end inference verified after 14 minutes 18 seconds.
+- Model weight download took 137.68 seconds.
+- Unauthorized inference returned HTTP 401.
+- Five authenticated requests returned HTTP 200.
+- Average response latency: 1.942 seconds.
+- Replacement GPU memory usage: 19290/23034 MiB.
+- Zero replacement container restarts.
+- Karpenter restored and KEDA unpaused.
+- HPA restored with one replica.
+
+### Alert evidence
+
+- PagerDuty #45: Inference deployment unavailable.
+- PagerDuty #46: GPU node NotReady, observed resolved.
+- PagerDuty #47: Inference replica shortfall.
+- PagerDuty #48: GPU XID telemetry unavailable.
+
+### Limitations
+
+- Single-replica architecture experienced unavailability.
+- Exact API downtime was not continuously measured.
+- GPU performance equivalence was not benchmarked.
+- Automatic PagerDuty resolution actor was not verified.
+- Recovery used ephemeral model caching, not PVC reattachment.
+- Initial fault injection was blocked by IAM permissions.
+
+### Recommendations
+
+- Maintain warm GPU capacity for critical workloads.
+- Reduce container image pull and model initialization time.
+- Validate GPU compatibility across allowed instance types.
+- Use multiple ready replicas for availability-sensitive services.
+
+Evidence: incidents/evidence/inc-006/
