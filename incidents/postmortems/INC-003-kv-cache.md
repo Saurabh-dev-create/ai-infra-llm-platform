@@ -1,65 +1,69 @@
-# INC-003 — KV Cache Pressure
+# INC-003: KV Cache Pressure and Context-Length Impact
 
-## Incident metadata
-- Environment: Controlled AI infrastructure lab
-- Status: Prepared
-- Live tested: No
-- Severity: Pending
+## Validation status
 
-## Root cause hypothesis
-Long-context requests increase KV cache demand
-while request concurrency remains constant.
+Evidence-based review of live Level 7 context benchmarks.
+KV cache pressure demonstrated; exhaustion not reproduced.
 
-Actual saturation and preemption must be confirmed
-through runtime metrics.
+## Environment
 
-## Performance comparison
+- Qwen3-8B, BF16
+- NVIDIA A10G
+- vLLM, KServe, AWS EKS
+- Maximum model length: 4096
+- Maximum concurrent sequences: 4
+- Client concurrency: 4
+- 50 measured requests per context profile
 
-| Metric | Baseline | Moderate | Incident | Recovery |
-|---|---|---|---|---|
-| Target input tokens | 256 | 2048 | 3584 | 256 |
-| Actual input tokens | Pending | Pending | Pending | Pending |
-| KV cache occupancy | Pending | Pending | Pending | Pending |
-| Preemptions | Pending | Pending | Pending | Pending |
-| Prefix cache hit rate | Pending | Pending | Pending | Pending |
-| Waiting requests | Pending | Pending | Pending | Pending |
-| TTFT p95 | Pending | Pending | Pending | Pending |
-| TPOT p95 | Pending | Pending | Pending | Pending |
-| p99 latency | Pending | Pending | Pending | Pending |
-| Output tokens/sec | Pending | Pending | Pending | Pending |
-| GPU memory usage | Pending | Pending | Pending | Pending |
-| Request failures | Pending | Pending | Pending | Pending |
+## Observed results
 
-## Diagnostic evidence
-- vLLM startup KV cache capacity logs
-- Grafana engine saturation dashboard
-- GPU memory utilization
-- Actual request token counts
-- Preemption counter changes
-- Prefix cache hit ratio
-- Prometheus alert state
-- PagerDuty notifications
+| Approx input tokens | Peak KV cache % | TTFT p95 ms | Output TPS |
+|---:|---:|---:|---:|
+| 256 | 7.161 | 250.12 | 103.558 |
+| 1024 | 15.345 | 769.81 | 96.833 |
+| 2048 | 26.598 | 1404.20 | 89.752 |
+| 3584 | 42.967 | 2342.49 | 81.245 |
 
-## Mitigation
-Reduce request context length and allow
-outstanding requests to complete.
+## Findings
 
-## Preventive actions
-- Context length admission limits
-- Token-aware capacity planning
-- KV cache occupancy monitoring
-- Preemption monitoring
-- Context-length regression benchmarks
+Increasing context length increased sampled KV cache
+occupancy and TTFT while reducing output throughput.
 
-## Recovery validation
-- KV cache occupancy decreases
-- Preemption rate returns toward baseline
-- Queue pressure decreases
-- Authenticated inference succeeds
-- Any triggered alerts resolve
+Longer prompts require additional prefill computation
+and KV cache storage.
 
-## Lessons learned
-Pending actual experiment.
+The experiment demonstrated:
+
+- Increasing KV cache pressure
+- Context-dependent latency degradation
+- Reduced inference throughput
+- TTFT objective violations at longer contexts
+
+No preemptions were observed in sampled metrics.
+
+## Recommended mitigation
+
+- Enforce model context limits
+- Monitor KV cache utilization and preemptions
+- Apply token-aware admission control
+- Tune batching against workload characteristics
+- Evaluate larger GPU capacity when necessary
+
+These are recommended mitigations, not newly
+validated fixes in Level 9.
+
+## Limitations
+
+- Actual KV cache exhaustion was not reproduced.
+- No KV cache preemption incident was confirmed.
+- No separate Level 9 fault injection was performed.
+- Increased TTFT cannot be attributed solely to KV cache.
+- Prometheus sampling may miss transient peaks.
 
 ## Evidence
-Pending live execution.
+
+- docs/validation/level-7-performance.md
+- incidents/evidence/restore/context-length-benchmark.log
+- incidents/evidence/restore/context-length-prometheus.log
+- incidents/evidence/restore/context-length-prometheus.json
+- load-testing/results/custom-kv_context_*.json

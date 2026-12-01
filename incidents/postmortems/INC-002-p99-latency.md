@@ -1,88 +1,83 @@
-# INC-002 — Inference p99 Latency Degradation
+# INC-002: Inference Latency and Queue Saturation
 
-## Incident metadata
-- Environment: Controlled AI infrastructure lab
-- Status: Prepared
-- Live tested: No
-- Severity: Pending
-- Incident start: Pending
-- Detection time: Pending
-- Recovery time: Pending
+## Validation status
 
-## Business impact
-- Slow inference requests: Not measured
-- Failed requests: Not measured
-- Request timeouts: Not measured
-- SLO impact: Not measured
+Evidence-based review of live Level 7 experiments.
+No separate incident injection was performed in Level 9.
 
-## Root cause hypothesis
-Sustained request concurrency exceeds the configured
-vLLM sequence capacity, increasing queue time and
-potentially degrading tail latency.
+## Environment
 
-Actual bottleneck must be confirmed through metrics.
+- AWS EKS, KServe, vLLM
+- Qwen3-8B, BF16, NVIDIA A10G
+- Baseline max-num-seqs: 4
+- Maximum context length: 4096
 
-## Performance comparison
+## Observed performance degradation
 
-| Metric | Baseline | Incident | Recovery |
-|---|---|---|---|
-| Configured concurrency | 2 | 16 | 2 |
-| p50 latency | Pending | Pending | Pending |
-| p95 latency | Pending | Pending | Pending |
-| p99 latency | Pending | Pending | Pending |
-| TTFT p95 | Pending | Pending | Pending |
-| TPOT p95 | Pending | Pending | Pending |
-| Queue latency | Pending | Pending | Pending |
-| Waiting requests | Pending | Pending | Pending |
-| GPU utilization | Pending | Pending | Pending |
-| KV cache occupancy | Pending | Pending | Pending |
-| Requests per second | Pending | Pending | Pending |
-| Output tokens per second | Pending | Pending | Pending |
-| Request success rate | Pending | Pending | Pending |
-| Container restarts | Pending | Pending | Pending |
+| Metric | Concurrency 4 | Concurrency 32 |
+|---|---:|---:|
+| TTFT p95 ms | 275.18 | 33929.76 |
+| E2E p95 ms | 4884.26 | 38569.18 |
+| Output tokens/sec | 106.672 | 106.269 |
+| Peak waiting requests | 0 | 28 |
+| Peak running requests | 4 | 4 |
 
-## Timeline
-| UTC timestamp | Event |
-|---|---|
-| Pending | Healthy baseline established |
-| Pending | Concurrency increased |
-| Pending | Alert triggered |
-| Pending | Troubleshooting started |
-| Pending | Bottleneck confirmed |
-| Pending | Incoming concurrency reduced |
-| Pending | Service performance recovered |
-| Pending | Alert resolved |
+## Root cause
 
-## Diagnostic evidence
-- Load generator benchmark results
-- Grafana inference performance dashboard
-- Grafana engine saturation dashboard
-- DCGM GPU metrics
-- Kubernetes pod status and restart counts
-- Prometheus alert state
-- PagerDuty incident timeline
+The configured sequence limit constrained concurrent
+execution. Additional requests accumulated in the queue,
+increasing TTFT and end-to-end latency while throughput
+remained approximately constant.
 
-## Mitigation
-Reduce incoming request concurrency and allow
-outstanding requests to drain.
+Sampled metrics did not indicate KV cache exhaustion.
+
+## Experimental mitigation
+
+Increased max-num-seqs from 4 to 8.
+
+At client concurrency 8:
+
+- Throughput: 106.211 to 192.688 tokens/sec
+- Throughput improvement: 81.42%
+- TTFT p95: 5034.75 to 442.70 ms
+- TTFT p95 reduction: 91.21%
+- Peak waiting requests: 4 to 0
+- No additional GPU provisioned
+
+All 300 experimental requests succeeded.
+
+## Monitoring
+
+Live benchmark traffic triggered inference latency
+and SLO burn-rate alerts. PagerDuty warning delivery
+was observed during Level 7.
+
+## Recovery
+
+Restored max-num-seqs to 4.
+Rollback operation duration: 220 seconds.
+Authenticated smoke test: 5/5 HTTP 200.
+Average recovery latency: 796.8 ms.
 
 ## Preventive actions
-- Queue-aware KEDA autoscaling
-- Karpenter GPU capacity provisioning
-- Admission control and bounded queues
-- Tail-latency monitoring
-- Capacity planning using measured throughput
-- Load testing before production releases
 
-## Recovery validation
-- p99 latency returns toward baseline
-- Request queue returns toward baseline
-- Authenticated inference succeeds
-- Request success rate recovers
-- Alerts resolve
+- Queue-based autoscaling
+- Workload-specific batching configuration
+- Admission control and backpressure
+- Capacity planning against latency objectives
+- Performance regression release gates
 
-## Lessons learned
-Pending actual experiment.
+## Limitations
+
+- Reused Level 7 live benchmark evidence.
+- This report quantifies p95 degradation.
+- Separate p99 incident injection was not performed.
+- Experimental batching configuration was not promoted.
+- Sustained long-context performance remains unvalidated.
 
 ## Evidence
-Pending live execution.
+
+- docs/validation/level-7-performance.md
+- incidents/evidence/restore/concurrency-c8-c16-c32-benchmark.log
+- incidents/evidence/restore/batching-seqs8-benchmark.log
+- load-testing/results/
