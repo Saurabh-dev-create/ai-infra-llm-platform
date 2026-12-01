@@ -58,3 +58,43 @@ Actual findings: Pending.
 
 ## Lessons learned
 Pending live execution.
+
+## Final V1 live validation
+
+Status: Missing backend routing failure live validated.
+
+### Timeline (UTC, December 1, 2026)
+
+- 21:53:05 - Missing backend reference injected.
+- 21:53:06 - Gateway controller reported BackendNotFound.
+- 21:53:21 - Troubleshooting began.
+- 21:53:42 - Recovery and cleanup verified.
+
+### Observed results
+
+- Baseline diagnostic route returned HTTP 200.
+- Route Accepted=True but ResolvedRefs=False.
+- Gateway reported BackendNotFound.
+- Broken diagnostic route returned HTTP 500.
+- Canonical inference route returned HTTP 200.
+- Predictor Service and EndpointSlice remained present.
+- Predictor remained Running with zero restarts.
+- Restoring the backend reference recovered HTTP 200.
+- Diagnostic route was deleted successfully.
+- Final InferenceService Ready=True.
+- No additional NodeClaims observed.
+
+### Root cause
+
+The HTTPRoute referenced a nonexistent Kubernetes Service.
+The application and GPU infrastructure remained healthy.
+
+### Limitations
+
+- Model-list API used for routing validation.
+- Token generation was not continuously tested.
+- Hostname failure was not separately injected.
+- Dedicated gateway alert delivery was not verified.
+- Exact diagnostic route downtime was not measured.
+
+Evidence: incidents/evidence/inc-010/incident.log
