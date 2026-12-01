@@ -1,63 +1,61 @@
-# INC-005 — Model Rollout Regression
+# INC-005: Model Release Regression Protection
 
-## Incident metadata
-- Environment: Controlled AI infrastructure lab
-- Status: Prepared
-- Live tested: No
-- Baseline release: v1.0.0
-- Candidate release: v1.1.0
-- Severity: Pending
+## Validation status
 
-## Root cause hypothesis
-Increasing maximum context length from 4096
-to 8192 tokens may introduce startup or
-inference performance regressions.
+Automated release gate validated using 11 synthetic
+test scenarios on December 1, 2026.
 
-Actual regression is not guaranteed.
+No new live candidate rollout was performed.
 
-## Performance comparison
+## Release configuration
 
-| Metric | Baseline | Candidate | After rollback |
-|---|---|---|---|
-| TTFT p95 | Pending | Pending | Pending |
-| TPOT p95 | Pending | Pending | Pending |
-| E2E p95 | Pending | Pending | Pending |
-| Output tokens/sec | Pending | Pending | Pending |
-| Success rate | Pending | Pending | Pending |
-| KV cache occupancy | Pending | Pending | Pending |
-| CUDA OOM | Pending | Pending | Pending |
-| Unexpected restarts | Pending | Pending | Pending |
+- Baseline: v1.0.0
+- Candidate: v1.1.0
+- Proposed change: max-model-len 4096 to 8192
+- Model: Qwen3-8B
+- Precision: BF16
 
-## Diagnostic evidence
-- Actual predictor container arguments
-- Model and runtime image identity
-- KServe reconciliation status
-- Benchmark JSON results
-- Release acceptance gate decision
-- Prometheus and Grafana metrics
-- PagerDuty incident timeline
+## Acceptance criteria
 
-## Mitigation
-Reject the candidate if acceptance checks fail.
-Restore release v1.0.0 using the existing
-rollback script.
+- Maximum relative TTFT p95 increase: 20%
+- Maximum relative TPOT p95 increase: 20%
+- Maximum relative E2E p95 increase: 20%
+- Maximum throughput reduction: 10%
+- Minimum requests per release: 100
+- Unexpected CUDA OOM: 0
+- Unexpected pod restarts: 0
+- Authenticated inference required
+- Actual runtime verification required
+- Comparable benchmark workloads required
 
-## Recovery validation
-- Confirm actual predictor configuration
-- Confirm authenticated inference
-- Repeat baseline benchmark
-- Verify performance recovery
-- Verify alert resolution
+## Test results
 
-## Preventive actions
-- Performance-based release gates
-- Version-controlled runtime configurations
-- Reproducible benchmark workloads
-- Verified rollback procedures
-- Manual release promotion approval
+All 11 automated release gate tests passed.
 
-## Lessons learned
-Pending live execution.
+Validated healthy release acceptance, latency regression
+rejection, throughput regression rejection, CUDA OOM
+rejection, unexpected restart rejection, low success
+rate rejection and insufficient evidence handling.
+
+Synthetic evidence was correctly rejected in live mode.
+
+## Final decision
+
+The experimental candidate remains unapproved.
+The current healthy 4096-context configuration
+was not modified.
+
+## Limitations
+
+- Synthetic release gate tests only.
+- Candidate v1.1.0 performance not benchmarked.
+- Live regression and rollback not executed.
+- Automatic promotion is disabled.
+- CI/CD enforcement was not demonstrated.
 
 ## Evidence
-Pending live execution.
+
+- releases/policies/release-acceptance.yaml
+- releases/tests/test-release-gate.py
+- scripts/release-gate.py
+- incidents/evidence/inc-005/gate-validation.log
