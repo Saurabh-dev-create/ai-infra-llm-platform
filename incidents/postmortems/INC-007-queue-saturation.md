@@ -55,3 +55,21 @@ Pending live execution.
 
 ## Lessons learned
 Pending actual experiment.
+
+## Final V1 validation
+
+Status: Offline validated with prior live benchmark evidence.
+
+- Incident runner dry run passed.
+- All seven overload reporting tests passed.
+- Previous single-GPU benchmarks demonstrated queue saturation.
+- At concurrency 32, peak waiting requests reached 28.
+- p95 TTFT reached 33.93 seconds.
+- All measured requests completed successfully.
+- Envoy overload protection was not applied or live-tested.
+- No claim of successful circuit breaker enforcement is made.
+
+Evidence:
+- incidents/evidence/inc-007/dry-run.log
+- incidents/evidence/remaining-validation.log
+- docs/validation/level-7-performance.md

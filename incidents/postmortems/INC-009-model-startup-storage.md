@@ -60,3 +60,20 @@ Actual findings: Pending.
 
 ## Lessons learned
 Pending live execution.
+
+## Final V1 validation
+
+Status: Offline validated.
+
+- Incident runner dry run passed.
+- Missing-PVC deployment passed server-side dry run.
+- Original 50Gi model-cache PVC remained Bound.
+- No live storage fault was injected.
+- Invalid model revision failure was not live-tested.
+- Prepared fault manifest targets the legacy standalone deployment.
+- Current KServe runtime uses independent ephemeral model caching.
+- Actual EBS failure and recovery remain unverified.
+
+Evidence:
+- incidents/evidence/inc-009/dry-run.log
+- incidents/evidence/remaining-validation.log
