@@ -381,6 +381,12 @@ SLO/error-budget tracking.*
 
 *Figure 4: Monitoring running requests, waiting requests, scheduling pressure and KV cache utilization.*
 
+### SLO and Error Budget Monitoring
+
+![SLO and Error Budget Monitoring](docs/screenshots/slo-error-budget.png)
+
+*Figure 5: End-to-end inference latency SLO monitoring with 100% observed SLI compliance against a 95% target, error budget tracking and multi-window burn rate monitoring.*
+
 ### Monitoring coverage
 
 | Category | Metrics and signals |
@@ -463,6 +469,12 @@ Observed evidence:
 The evidence supported a configured sequence-limit
 bottleneck rather than demonstrated KV cache exhaustion.
 
+#### Concurrency and Queue Saturation
+
+![Concurrency Benchmark](docs/screenshots/concurrency-benchmark.png)
+
+*Figure 6: Concurrency stress testing revealing a four-request execution limit, up to 28 waiting requests, increasing queue latency and inference SLO burn-rate alerts.*
+
 ### Batching optimization
 
 The maximum concurrent sequence limit was increased
@@ -475,6 +487,12 @@ from four to eight without adding GPU infrastructure.
 | TTFT p95 | 5,034.75 ms | 442.70 ms |
 | Peak running requests | 4 | 8 |
 | Peak waiting requests | 4 | 0 |
+
+#### vLLM Batching Optimization
+
+![vLLM Batching Optimization](docs/screenshots/batching-optimization.png)
+
+*Figure 7: Batching optimization using eight concurrent sequence slots, achieving peak generation throughput above 200 tokens per second while monitoring queue latency, GPU memory and KV cache utilization.*
 
 ### Measured improvement
 
@@ -529,6 +547,12 @@ control and workload-specific capacity planning.
 
 ---
 
+### Context-Length Benchmark Evidence
+
+![Context Length and KV Cache Analysis](docs/screenshots/kv-cache-benchmark.png)
+
+*Figure 8: Increasing context length from 2,048 to 3,584 tokens increased peak KV cache utilization from 26.60% to 42.97%, alongside higher GPU utilization and prefill latency.*
+
 ## 12. Dynamic GPU Autoscaling
 
 The platform uses Prometheus, KEDA, HPA and
@@ -570,6 +594,12 @@ flowchart TD
 | HPA scale-down stabilization | 300 seconds |
 | Karpenter consolidation | WhenEmpty |
 | Consolidation delay | 120 seconds |
+
+#### GPU Autoscaling Baseline
+
+![GPU Autoscaling Baseline](docs/screenshots/gpu-autoscaling-baseline.png)
+
+*Figure 9: Autoscaling baseline validation confirming NVIDIA device plugin readiness, DCGM monitoring, KEDA queue-based scaling, HPA replica limits and Karpenter GPU NodePool configuration.*
 
 ### Live autoscaling experiment
 
