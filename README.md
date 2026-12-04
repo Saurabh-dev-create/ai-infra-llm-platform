@@ -363,6 +363,24 @@ flowchart LR
 monitoring, inference performance, engine saturation, and
 SLO/error-budget tracking.*
 
+### GPU Hardware Monitoring
+
+![GPU Hardware Monitoring](docs/screenshots/gpu-overview.png)
+
+*Figure 2: DCGM-backed GPU monitoring showing GPU utilization, VRAM consumption and available GPU memory during model-serving operation.*
+
+### LLM Inference Performance
+
+![LLM Inference Performance](docs/screenshots/inference-latency.png)
+
+*Figure 3: Live inference telemetry tracking TTFT, TPOT, inter-token latency and end-to-end request latency.*
+
+### vLLM Engine Saturation
+
+![vLLM Engine Saturation](docs/screenshots/vllm-engine-metrics.png)
+
+*Figure 4: Monitoring running requests, waiting requests, scheduling pressure and KV cache utilization.*
+
 ### Monitoring coverage
 
 | Category | Metrics and signals |

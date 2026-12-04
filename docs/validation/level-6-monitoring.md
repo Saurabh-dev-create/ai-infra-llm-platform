@@ -58,3 +58,19 @@ Project type: Independent production-style infrastructure lab
 ## Next milestone
 
 Level 7 — GPU inference performance benchmarking.
+
+
+## Additional Grafana Monitoring Evidence
+
+### Inference Execution Breakdown
+
+![Inference Execution Breakdown](../screenshots/inference-execution-metrics.png)
+
+*Monitoring prefill latency, decode latency, request queue latency and completed requests per second.*
+
+### Engine Admission Control
+
+![Engine Admission Control](../screenshots/engine-admission-metrics.png)
+
+*Engine-level monitoring of prefix cache activity, admission rejections, queue latency and request slot occupancy.*
+
