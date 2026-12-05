@@ -269,6 +269,10 @@ through KServe in Standard deployment mode.
 The baseline configuration was retained following
 experimental performance tuning.
 
+![vLLM Engine Initialization](docs/screenshots/vllm-engine-initialization.png)
+
+*Figure 1: vLLM initialization for Qwen3-8B using BF16 precision, a 4096-token context limit, chunked prefill and configurable GPU memory allocation.*
+
 ### Model cache evolution
 
 The initial serving configuration used a 50 GiB
@@ -359,33 +363,37 @@ flowchart LR
 
 ![Custom AI Infrastructure Grafana Dashboards](docs/screenshots/grafana-dashboards.png)
 
-*Figure 1: Four custom Grafana dashboards provisioned for GPU
+*Figure 2: Four custom Grafana dashboards provisioned for GPU
 monitoring, inference performance, engine saturation, and
 SLO/error-budget tracking.*
 
 ### GPU Hardware Monitoring
 
+![DCGM Prometheus Telemetry](docs/screenshots/dcgm-prometheus-telemetry.png)
+
+*Figure 3: Prometheus query validation of NVIDIA A10G GPU memory capacity, memory consumption and temperature. The XID error query returned no matching time series.*
+
 ![GPU Hardware Monitoring](docs/screenshots/gpu-overview.png)
 
-*Figure 2: DCGM-backed GPU monitoring showing GPU utilization, VRAM consumption and available GPU memory during model-serving operation.*
+*Figure 4: DCGM-backed GPU monitoring showing GPU utilization, VRAM consumption and available GPU memory during model-serving operation.*
 
 ### LLM Inference Performance
 
 ![LLM Inference Performance](docs/screenshots/inference-latency.png)
 
-*Figure 3: Live inference telemetry tracking TTFT, TPOT, inter-token latency and end-to-end request latency.*
+*Figure 5: Live inference telemetry tracking TTFT, TPOT, inter-token latency and end-to-end request latency.*
 
 ### vLLM Engine Saturation
 
 ![vLLM Engine Saturation](docs/screenshots/vllm-engine-metrics.png)
 
-*Figure 4: Monitoring running requests, waiting requests, scheduling pressure and KV cache utilization.*
+*Figure 6: Monitoring running requests, waiting requests, scheduling pressure and KV cache utilization.*
 
 ### SLO and Error Budget Monitoring
 
 ![SLO and Error Budget Monitoring](docs/screenshots/slo-error-budget.png)
 
-*Figure 5: End-to-end inference latency SLO monitoring with 100% observed SLI compliance against a 95% target, error budget tracking and multi-window burn rate monitoring.*
+*Figure 7: End-to-end inference latency SLO monitoring with 100% observed SLI compliance against a 95% target, error budget tracking and multi-window burn rate monitoring.*
 
 ### Monitoring coverage
 
@@ -473,7 +481,7 @@ bottleneck rather than demonstrated KV cache exhaustion.
 
 ![Concurrency Benchmark](docs/screenshots/concurrency-benchmark.png)
 
-*Figure 6: Concurrency stress testing revealing a four-request execution limit, up to 28 waiting requests, increasing queue latency and inference SLO burn-rate alerts.*
+*Figure 8: Concurrency stress testing revealing a four-request execution limit, up to 28 waiting requests, increasing queue latency and inference SLO burn-rate alerts.*
 
 ### Batching optimization
 
@@ -492,7 +500,7 @@ from four to eight without adding GPU infrastructure.
 
 ![vLLM Batching Optimization](docs/screenshots/batching-optimization.png)
 
-*Figure 7: Batching optimization using eight concurrent sequence slots, achieving peak generation throughput above 200 tokens per second while monitoring queue latency, GPU memory and KV cache utilization.*
+*Figure 9: Batching optimization using eight concurrent sequence slots, achieving peak generation throughput above 200 tokens per second while monitoring queue latency, GPU memory and KV cache utilization.*
 
 ### Measured improvement
 
@@ -551,7 +559,7 @@ control and workload-specific capacity planning.
 
 ![Context Length and KV Cache Analysis](docs/screenshots/kv-cache-benchmark.png)
 
-*Figure 8: Increasing context length from 2,048 to 3,584 tokens increased peak KV cache utilization from 26.60% to 42.97%, alongside higher GPU utilization and prefill latency.*
+*Figure 10: Increasing context length from 2,048 to 3,584 tokens increased peak KV cache utilization from 26.60% to 42.97%, alongside higher GPU utilization and prefill latency.*
 
 ## 12. Dynamic GPU Autoscaling
 
@@ -599,7 +607,7 @@ flowchart TD
 
 ![GPU Autoscaling Baseline](docs/screenshots/gpu-autoscaling-baseline.png)
 
-*Figure 9: Autoscaling baseline validation confirming NVIDIA device plugin readiness, DCGM monitoring, KEDA queue-based scaling, HPA replica limits and Karpenter GPU NodePool configuration.*
+*Figure 11: Autoscaling baseline validation confirming NVIDIA device plugin readiness, DCGM monitoring, KEDA queue-based scaling, HPA replica limits and Karpenter GPU NodePool configuration.*
 
 ### Live autoscaling experiment
 
@@ -765,6 +773,10 @@ Kubernetes container RAM OOMKilled.
 
 [Full postmortem](incidents/postmortems/INC-001-cuda-oom.md)
 
+![CUDA Out-of-Memory Failure](docs/screenshots/inc-001-cuda-oom.png)
+
+*Figure 12: CUDA out-of-memory failure during model initialization, where a 384 MiB allocation failed with only 60.69 MiB of GPU memory remaining.*
+
 ### INC-002: Inference Latency and Queue Saturation
 
 Live concurrency benchmarks demonstrated
@@ -810,6 +822,10 @@ Deleting the diagnostic pod removed the fault
 without modifying the existing inference workload.
 
 [Full postmortem](incidents/postmortems/INC-004-gpu-scheduling.md)
+
+![GPU Scheduling Failure](docs/screenshots/inc-004-gpu-scheduling.png)
+
+*Figure 13: Kubernetes scheduling failure caused by a two-GPU resource request exceeding available GPU capacity and permitted Karpenter instance types.*
 
 ### INC-005: Model Release Regression
 
@@ -868,6 +884,14 @@ It did not demonstrate zero-downtime failover.
 
 [Full postmortem](incidents/postmortems/INC-006-gpu-node-failure.md)
 
+![Controlled GPU Node Fault Injection](docs/screenshots/inc-006-gpu-fault-injection.png)
+
+*Figure 14: Controlled GPU instance termination following preflight safety checks, with AWS confirming acceptance of the termination request.*
+
+![GPU Instance Replacement](docs/screenshots/inc-006-gpu-replacement.png)
+
+*Figure 15: EC2 infrastructure lifecycle evidence showing the original g5.xlarge GPU instance terminated and a g6.xlarge GPU instance running with all three status checks passed.*
+
 ### INC-007: Queue Saturation and Overload Protection
 
 Offline overload reporting tests and prior
@@ -899,6 +923,10 @@ Fallback under sustained high traffic was not
 validated.
 
 [Full postmortem](incidents/postmortems/INC-008-autoscaling-failure.md)
+
+![KEDA Prometheus Scaler Failure](docs/screenshots/inc-008-keda-failure.png)
+
+*Figure 16: KEDA scaler failure caused by a Prometheus query returning HTTP 400, disrupting queue-based autoscaling metric collection.*
 
 ### INC-009: Model Startup and Storage Failure
 
@@ -933,6 +961,10 @@ than continuous token-generation requests.
 [Full postmortem](incidents/postmortems/INC-010-gateway-routing.md)
 
 ---
+
+![Gateway Routing Failure and Recovery](docs/screenshots/inc-010-gateway-recovery.png)
+
+*Figure 17: Gateway routing failure returning HTTP 500 despite healthy inference backends, followed by route restoration and successful HTTP 200 validation.*
 
 ## 15. Incident Management and Operational Runbooks
 
@@ -971,6 +1003,14 @@ fully verified for every live incident.
 See [Operational runbooks](runbooks/).
 
 ---
+
+![PagerDuty Alert Classification](docs/screenshots/pagerduty-alert-classification.png)
+
+*Figure 18: Triggered and resolved incidents demonstrating urgency classification and separate critical and warning notification services.*
+
+![PagerDuty Incident Management](docs/screenshots/pagerduty-incidents.png)
+
+*Figure 19: PagerDuty incident history demonstrating alert delivery and resolution tracking for GPU node failures, inference deployment unavailability and SLO violations during controlled incident simulations.*
 
 ## 16. GPU Capacity Planning and Cost Engineering
 

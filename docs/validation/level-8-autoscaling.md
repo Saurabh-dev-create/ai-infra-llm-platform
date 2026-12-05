@@ -24,6 +24,10 @@ Environment: Independent production-style AWS EKS lab
 - HPA scale-down stabilization: 300 seconds
 - Karpenter consolidation: WhenEmpty, 120 seconds
 
+![KEDA Helm Installation](../screenshots/keda-helm-installation.png)
+
+*Successful Helm deployment of KEDA v2.21.1 as the event-driven autoscaling component of the inference platform.*
+
 ## Model storage
 
 Migrated the active KServe predictor from a shared
